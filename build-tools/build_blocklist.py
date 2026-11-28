@@ -48,8 +48,10 @@ PROTECTION_CATEGORIES = [
     "doh",                 # DNS-over-HTTPS servers apps use to bypass filtering
     "dynamic-dns",         # dynamic-DNS hosts commonly used as malware C2
     "residential-proxies", # proxy/abuse infrastructure
-    "redirector",          # click-through tracking redirectors (big tracker win;
-                           # watch this one in the Step 8 on-device test)
+    # "redirector" moved to the family filter (28 Nov 2026): despite its name it is
+    # UT1's list of proxies, anonymisers and VPN services - ways AROUND a filter -
+    # not click tracking. In the main list it blocked Tailscale, NordVPN, ExpressVPN,
+    # the Tor Project and company VPNs (Zscaler, Check Point) for everyone.
 ]
 
 # EXTRA protective-ish, but higher false-positive risk. NOT on by default.
@@ -78,7 +80,8 @@ CONTENT_CATEGORIES = [
 # v1.14 FAMILY FILTER (optional, off by default in the app): the adult, gambling and
 # dating categories, minus the allowlist below, as a SECOND filter the phone downloads
 # only when a parent switches it on. sexual_education is left out on purpose.
-FAMILY_CATEGORIES = ["adult", "porn", "mixed_adult", "lingerie", "gambling", "arjel", "dating"]
+FAMILY_CATEGORIES = ["adult", "porn", "mixed_adult", "lingerie", "gambling", "arjel", "dating",
+                     "redirector"]   # proxies / anonymisers / VPN services: ways around the family filter
 FAMILY_FALSE_POSITIVE_RATE = 1e-5   # a bigger list; 1e-5 keeps it near 10 MB
 
 # NEVER BLOCK. These are whitelists, real banking sites, or sites for children /
@@ -176,6 +179,14 @@ NEVER_THREAT = [
     "googletagmanager.com", "googletagservices.com", "app-measurement.com", "adnxs.com",
     "amazon-adsystem.com", "scorecardresearch.com", "taboola.com", "outbrain.com", "hotjar.com",
     "mouseflow.com", "fullstory.com", "clarity.ms", "appsflyer.com", "adjust.com", "branch.io",
+    # 28 Nov 2026 audit against the 100,000 most-used names: real businesses and services that a threat
+    # list names (a crypto exchange next to the miners, betting brands, an affiliate network, a newsletter
+    # tool...). Whatever the main filter does with them, they are never called a scam.
+    "binance.us", "bithumb.com", "bitpanda.com", "bitpay.com", "changelly.com",
+    "bet365.com", "betfair.com", "betway.com", "christianpost.com", "thaiticketmajor.com",
+    "callrail.com", "forthnet.gr", "aquila.it", "sider.ai", "ulm.ac.id", "vkontakte.ru", "vk.com",
+    "genspark.ai", "hubs.ly", "hubspot.com", "rebelmouse.net", "zycus.com", "anrdoezrs.net",
+    "clickbank.net", "mailtrack.io", "sovendus-network.com",
 ]
 
 
@@ -371,6 +382,14 @@ def read_adblock(path):
                 # redirect to a stub, rewrite headers) don't block it at all.
                 if opts & _NON_BLOCKING_OPTIONS:
                     continue
+                # A rule for ONE KIND of request ('||otto.de^$ping' = only the
+                # click beacons, '$image' = only pictures, '$script'...) leaves the
+                # site itself alone. DNS can't tell request kinds apart, so taking it
+                # blocked the whole site: otto.de, soundcloud.com, xing.com,
+                # scholar.google.com (audit of 28 Nov 2026). '$popup' rules stay:
+                # they name pop-under ad domains nobody opens on purpose.
+                if _type_restricted(s.split("$", 1)[1]):
+                    continue
             if "##" in s or "#@#" in s or "#?#" in s:   # element hiding
                 continue
             if not s.startswith("||"):             # only domain-anchored rules
@@ -419,6 +438,24 @@ _NON_BLOCKING_OPTIONS = frozenset((
     "replace", "cookie", "removeheader", "header", "permissions", "urltransform",
     "jsonprune", "referrerpolicy", "hls", "stealth", "empty", "mp4",
 ))
+
+
+# Request kinds an Adblock rule can be limited to. '~image' (everything EXCEPT images)
+# still means "block", so only the positive forms count; '$document' / '$all' mean the
+# whole site and stay. 'popup' is deliberately not here (see read_adblock).
+_RESOURCE_TYPES = frozenset((
+    "script", "image", "stylesheet", "css", "object", "object-subrequest", "xmlhttprequest", "xhr",
+    "subdocument", "frame", "ping", "beacon", "media", "font", "websocket", "webrtc", "other",
+    "inline-script", "inline-font", "first-party", "1p",
+))
+
+
+def _type_restricted(options: str) -> bool:
+    """True if the rule only applies to some kinds of request (see _RESOURCE_TYPES)."""
+    pos = {o.strip().split("=", 1)[0].lower() for o in options.split(",") if o.strip() and not o.strip().startswith("~")}
+    if pos & {"document", "doc", "all"}:
+        return False
+    return bool(pos & _RESOURCE_TYPES)
 
 
 def _options(options: str) -> set:
