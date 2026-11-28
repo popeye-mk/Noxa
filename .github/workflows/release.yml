@@ -21,7 +21,7 @@ on:
         description: "Release tag to (re)build and attach, e.g. v1.9"
         required: true
       ref:
-        description: "Code to build (branch or commit). Empty = the tag's own code. Use 'main' to replace a wrong APK on an existing release without deleting it."
+        description: "Code to build: empty = the tag's own code, 'main', or another release tag. Use 'main' to replace a wrong APK on an existing release without deleting it."
         required: false
         default: ""
 
@@ -37,6 +37,21 @@ jobs:
     permissions:
       contents: write   # to attach the APK to the release
     steps:
+      # v1.17 (audit of 28 Nov 2026): a hand-started run signed ANY ref typed here - also a pull request from
+      # someone else's fork (refs/pull/N/head, or its commit hash). Only main and release tags are signed now.
+      - name: Only main or a release tag is ever signed
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          REF: ${{ inputs.ref }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          for r in "$REF" "$TAG"; do
+            case "$r" in
+              ""|main|refs/heads/main|v[0-9.]*|V[0-9.]*|refs/tags/v[0-9.]*|refs/tags/V[0-9.]*) ;;
+              *) echo "::error::Only main or a release tag can be signed (got: $r). Nothing was built."; exit 1 ;;
+            esac
+          done
+
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           # an empty "ref", or the tag's own name typed there, builds the tag itself — by its full name

@@ -38,6 +38,7 @@ class TunnelActivity : Activity() {
     private lateinit var input: EditText
     private lateinit var wgSwitch: Switch
     private lateinit var wgStatus: TextView
+    @Volatile private var busy = false        // switching on/off right now: don't "correct" the switch
 
     companion object {
         const val PREFS = "guardian_tunnel"
@@ -53,6 +54,18 @@ class TunnelActivity : Activity() {
         // v1.16: the config shows a private key — keep it out of screenshots and the recent-apps preview.
         window.setFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE, android.view.WindowManager.LayoutParams.FLAG_SECURE)
         setContentView(buildUi())
+    }
+
+    /** v1.17: the tunnel may have changed while this screen was away (the public Wi-Fi guard, Android's VPN
+     *  settings, another VPN app) - show what is true now. */
+    override fun onResume() {
+        super.onResume()
+        if (busy || !::wgSwitch.isInitialized) return
+        val up = TunnelController.isUp
+        if (wgSwitch.isChecked != up) {
+            setSwitch(up)
+            wgStatus.text = if (up) "Tunnel ON." else "Tunnel is off."
+        }
     }
 
     private fun buildUi(): View {
@@ -264,6 +277,7 @@ class TunnelActivity : Activity() {
         NetworkWatcher.userTookOver(this)      // a tunnel the user starts is theirs, not the guard's
         val block = getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_BLOCK, true)
         wgStatus.text = "Connecting…"
+        busy = true
         Thread {
             try {
                 TunnelController.up(this, cfg, block)
@@ -284,6 +298,8 @@ class TunnelActivity : Activity() {
                     wgStatus.text = "Couldn't connect: ${e.message}" + (if (back) " Noxa's own blocking is back on." else "")
                     setSwitch(false)
                 }
+            } finally {
+                busy = false
             }
         }.start()
     }
@@ -291,10 +307,15 @@ class TunnelActivity : Activity() {
     private fun turnTunnelOff() {
         wgStatus.text = "Turning off…"
         NetworkWatcher.userTookOver(this)
+        busy = true
         Thread {
-            TunnelController.down(this)
-            val back = TunnelHandover.restore(this)      // v1.16.2: Noxa's own filter takes the slot back
-            runOnUiThread { wgStatus.text = if (back) "Tunnel is off. Noxa's own blocking is back on." else "Tunnel is off." }
+            try {
+                TunnelController.down(this)
+                val back = TunnelHandover.restore(this)      // v1.16.2: Noxa's own filter takes the slot back
+                runOnUiThread { wgStatus.text = if (back) "Tunnel is off. Noxa's own blocking is back on." else "Tunnel is off." }
+            } finally {
+                busy = false
+            }
         }.start()
     }
 

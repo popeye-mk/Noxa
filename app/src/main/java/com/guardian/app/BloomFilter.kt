@@ -26,6 +26,15 @@ class BloomFilter private constructor(
     private val bits: ByteArray,
 ) {
 
+    /** v1.17: the share of bits that are set. A filter really built for its item count sits near 0.5; one
+     *  whose header claims a million names over almost empty bits is not a real list (audit of 28 Nov 2026). */
+    fun fillRatio(): Double {
+        if (mBits <= 0L) return 0.0
+        var ones = 0L
+        for (b in bits) ones += Integer.bitCount(b.toInt() and 0xFF)
+        return ones.toDouble() / mBits
+    }
+
     /** True if [domain] is (almost certainly) in the blocklist. */
     fun contains(domain: String): Boolean {
         val d = domain.trim().lowercase()

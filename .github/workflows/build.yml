@@ -39,6 +39,9 @@ jobs:
       - name: Unit tests
         run: .github/scripts/gradlew-retry.sh --no-daemon testDebugUnitTest   # waits and retries when a download is refused (429)
 
+      - name: Lint (calls that need a newer Android than minSdk 24)
+        run: .github/scripts/gradlew-retry.sh --no-daemon lintDebug
+
       - name: Build debug APK
         run: .github/scripts/gradlew-retry.sh --no-daemon assembleDebug
 

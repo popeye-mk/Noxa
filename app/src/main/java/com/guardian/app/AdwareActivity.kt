@@ -75,12 +75,16 @@ class AdwareActivity : Activity() {
                 }
             })
             addView(button(if (blocked) "Allow its internet" else "Block its internet") {
-                AppStats.setFirewalled(this@AdwareActivity, s.pkg, !blocked)
-                Toast.makeText(this@AdwareActivity,
-                    if (blocked) "${s.name} can use the internet again."
-                    else "${s.name} is cut off from the internet — no more ads from it.",
-                    Toast.LENGTH_LONG).show()
-                scan()
+                val apply = {
+                    AppStats.setFirewalled(this@AdwareActivity, s.pkg, !blocked)
+                    Toast.makeText(this@AdwareActivity,
+                        if (blocked) "${s.name} can use the internet again."
+                        else "${s.name} is cut off from the internet — no more ads from it.",
+                        Toast.LENGTH_LONG).show()
+                    scan()
+                }
+                // v1.17: letting an app back online weakens protection: parent PIN first
+                if (blocked) ParentLock.gate(this@AdwareActivity, "let ${s.name} online again", action = apply) else apply()
             })
         })
     }

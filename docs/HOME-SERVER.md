@@ -82,6 +82,10 @@ Nothing was renamed or removed; these keys are **new** and may be absent on olde
   in the system's VPN settings. Noxa sends a report right away when this happens. **On a child's device
   this is the "someone switched it off around the app" signal.**
 - `protection.catches_own_dns`: the optional "Catch apps that use their own DNS" switch is on.
+- `protection.clock_changed_at` (added in 1.17; unix seconds, only present for 24 hours): the phone's
+  clock or time zone was changed while bedtime and the parent lock were on. Bedtime follows the clock,
+  so this is how it gets ended early. Noxa sends a report right away. Since 1.17 `taken_away_at` is
+  also set when Android ends the "Hide my IP" tunnel outside Noxa.
 - `apps_30d.firmware_suspects`: apps that **came with the device** (system apps, not browsers) and reached
   scam / malware / spyware servers on 3 or more different days in the last two weeks, as
   `[name, days, false]`. Malware built into a device shows up here. Worth an alert on a home screen.

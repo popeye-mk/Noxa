@@ -9,6 +9,7 @@ import android.os.Bundle
 import android.view.Gravity
 import android.view.View
 import android.widget.Button
+import android.widget.CompoundButton
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -176,7 +177,9 @@ class AppsActivity : Activity() {
             isChecked = AppStats.isFirewalled(pkg)
             thumbTintList = resources.getColorStateList(R.color.switch_thumb, theme)
             trackTintList = resources.getColorStateList(R.color.switch_track, theme)
-            setOnCheckedChangeListener { _, on -> AppStats.setFirewalled(this@AppsActivity, pkg, on) }
+        }
+        guardSwitch(block, weakerWhen = false, what = "let this app online again") {
+            AppStats.setFirewalled(this@AppsActivity, pkg, it)
         }
 
         return LinearLayout(this).apply {
@@ -212,7 +215,9 @@ class AppsActivity : Activity() {
             isChecked = GuardianVpnService.encryptedDns.get()
             thumbTintList = resources.getColorStateList(R.color.switch_thumb, theme)
             trackTintList = resources.getColorStateList(R.color.switch_track, theme)
-            setOnCheckedChangeListener { _, on -> GuardianVpnService.setEncryptedDns(this@AppsActivity, on) }
+        }
+        guardSwitch(sw, weakerWhen = false, what = "switch off encrypted DNS") {
+            GuardianVpnService.setEncryptedDns(this@AppsActivity, it)
         }
         return LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -303,7 +308,11 @@ class AppsActivity : Activity() {
                         .setTitle("Back up / restore")
                         .setItems(arrayOf("💾  Back up my settings to a file", "📂  Restore from a backup file")) { _, j ->
                             if (j == 0) pickFile(Intent.ACTION_CREATE_DOCUMENT, REQ_BACKUP)
-                            else pickFile(Intent.ACTION_OPEN_DOCUMENT, REQ_RESTORE)
+                            // v1.17: a restore can add allowed sites and unfiltered apps - with a parent
+                            // lock that takes the PIN (audit of 28 Nov 2026: an edited backup got round it)
+                            else ParentLock.gate(this, "restore settings from a backup") {
+                                pickFile(Intent.ACTION_OPEN_DOCUMENT, REQ_RESTORE)
+                            }
                         }
                         .setNegativeButton("Back") { _, _ -> showMoreMenu() }
                         .show()
@@ -375,8 +384,14 @@ class AppsActivity : Activity() {
         }
     }
 
-    /** v1.8: pick the upstream resolver; applies to the next lookup, live. */
+    /** v1.8: pick the upstream resolver; applies to the next lookup, live.
+     *  v1.17: behind the parent PIN - a resolver of the child's choosing can answer safe search's lookups
+     *  with the normal, unfiltered search (audit of 28 Nov 2026). */
     private fun showDnsProviderPicker() {
+        ParentLock.gate(this, "change who answers lookups") { showDnsProviderPickerNow() }
+    }
+
+    private fun showDnsProviderPickerNow() {
         DnsProviders.load(this)
         val list = DnsProviders.BUILT_IN
         val labels = list.map { p ->
@@ -411,7 +426,7 @@ class AppsActivity : Activity() {
         Thread {
             for (p in DnsProviders.BUILT_IN) dnsSpeed[p.id] = DnsSpeed.measure(p.ip)
             dnsFastest = dnsSpeed.filterValues { it >= 0 }.minByOrNull { it.value }?.key
-            runOnUiThread { showDnsProviderPicker() }
+            runOnUiThread { showDnsProviderPickerNow() }
         }.start()
     }
 
@@ -497,6 +512,19 @@ class AppsActivity : Activity() {
             .show()
     }
 
+    /** v1.17: switching [sw] to [weakerWhen] weakens protection, so with a parent lock it asks the PIN first;
+     *  a cancelled or wrong PIN puts the switch back. The other direction needs nothing. */
+    private fun guardSwitch(sw: CompoundButton, weakerWhen: Boolean, what: String, change: (Boolean) -> Unit) {
+        lateinit var listener: CompoundButton.OnCheckedChangeListener
+        listener = CompoundButton.OnCheckedChangeListener { b, on ->
+            if (on != weakerWhen) change(on)
+            else ParentLock.gate(this, what, onCancel = {
+                b.setOnCheckedChangeListener(null); b.isChecked = !on; b.setOnCheckedChangeListener(listener)
+            }) { change(on) }
+        }
+        sw.setOnCheckedChangeListener(listener)
+    }
+
     /** v1.10 optional strict mode — explained before it's switched on. */
     private fun showStrictDialog() {
         val on = ScamShield.isOn
@@ -510,10 +538,13 @@ class AppsActivity : Activity() {
                 "you can allow the site under Allowed sites.\n\n" +
                 "It is " + (if (on) "ON." else "off."))
             .setPositiveButton(if (on) "Turn off" else "Turn on") { _, _ ->
-                ScamShield.setOn(this, !on)
-                Toast.makeText(this,
-                    if (on) "Strict scam protection is off." else "Strict scam protection is on.",
-                    Toast.LENGTH_SHORT).show()
+                val apply = {
+                    ScamShield.setOn(this, !on)
+                    Toast.makeText(this,
+                        if (on) "Strict scam protection is off." else "Strict scam protection is on.",
+                        Toast.LENGTH_SHORT).show()
+                }
+                if (on) ParentLock.gate(this, "switch off strict scam protection", action = apply) else apply()
             }
             .setNegativeButton("Close", null)
             .show()
@@ -536,11 +567,14 @@ class AppsActivity : Activity() {
             .setMessage(Explanations.appDetail(name, pkg) + extra + dataNote)
             .setPositiveButton("Close", null)
             .setNegativeButton(if (dataOff) "Allow mobile data" else "Wi-Fi only") { _, _ ->
-                AppStats.setMobileOff(this, pkg, !dataOff)
-                Toast.makeText(this,
-                    if (!dataOff) "$name now goes online on Wi-Fi only — saves your mobile data."
-                    else "$name can use mobile data again.",
-                    Toast.LENGTH_LONG).show()
+                val apply = {
+                    AppStats.setMobileOff(this, pkg, !dataOff)
+                    Toast.makeText(this,
+                        if (!dataOff) "$name now goes online on Wi-Fi only — saves your mobile data."
+                        else "$name can use mobile data again.",
+                        Toast.LENGTH_LONG).show()
+                }
+                if (dataOff) ParentLock.gate(this, "let $name use mobile data", action = apply) else apply()
             }
             .setNeutralButton(if (excluded) "Filter this app again" else "Don't filter this app") { _, _ ->
                 ParentLock.gate(this, "let $name bypass Noxa", action = {

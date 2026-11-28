@@ -10,7 +10,10 @@ import android.net.ConnectivityManager
 import android.net.VpnService
 import android.os.Build
 import android.os.ParcelFileDescriptor
+import android.system.ErrnoException
+import android.system.Os
 import android.system.OsConstants
+import android.system.StructPollfd
 import android.util.Log
 import java.io.FileInputStream
 import java.io.FileOutputStream
@@ -273,6 +276,7 @@ class GuardianVpnService : VpnService() {
         ScamShield.load(this)
         DnsProviders.load(this)
         Bedtime.load(this)                              // v1.14 quiet hours
+        watchClock()                                    // v1.17: a parent hears when the clock is changed
         SafeSearch.load(this)                           // v1.14 safe search
         FamilyFilter.load(this)                         // v1.14 family filter (if on)
         HomeRules.load(this)                            // v1.14 rules from the home server (if any)
@@ -360,6 +364,7 @@ class GuardianVpnService : VpnService() {
         tunUpAt = System.currentTimeMillis()
         running.set(true)
         isRunning.set(true)
+        WatchdogReceiver.stoppedResolved(this)
         NoxaWidget.refreshAll(this)
         NoxaTileService.refresh(this)
         startForeground(NOTIF_ID, buildNotification())
@@ -381,8 +386,27 @@ class GuardianVpnService : VpnService() {
             }
         }
 
+        // v1.17 (audit of 28 Nov 2026): the tunnel's descriptor never blocks, so an empty read returned at
+        // once and the loop slept only 2 ms: ~500 wake-ups a second whenever the phone was awake. Now the
+        // thread sleeps in poll() until a lookup arrives, or 2 s pass (to notice "stop"). If poll() ever
+        // misbehaves on some device, the old read-and-sleep path still works.
+        var pollFd: StructPollfd? = try {
+            StructPollfd().apply { fd = tun.fileDescriptor; events = OsConstants.POLLIN.toShort() }
+        } catch (_: Throwable) { null }
+
         try {
             while (running.get()) {
+                val p = pollFd
+                if (p != null) {
+                    try {
+                        p.revents = 0
+                        if (Os.poll(arrayOf(p), 2000) == 0) continue          // nothing yet: check `running` again
+                    } catch (e: ErrnoException) {
+                        if (e.errno != OsConstants.EINTR) pollFd = null      // fall back to read-and-sleep
+                    } catch (_: Throwable) {
+                        pollFd = null
+                    }
+                }
                 val length = try { input.read(buffer) } catch (e: Exception) { break }
                 if (length < 0) break        // EOF: tunnel closed — STOP (never spin the CPU)
                 if (length == 0) {           // no data — hard guard so we can never hot-spin,
@@ -796,7 +820,7 @@ class GuardianVpnService : VpnService() {
             else PendingIntent.getService(this, 3, resume, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
             val at = java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT)
                 .format(java.util.Date(pausedUntil(this)))
-            mgr.notify(PAUSED_NOTIF_ID, Notification.Builder(this, CHANNEL_ID)
+            mgr.notify(PAUSED_NOTIF_ID, Notif.builder(this, CHANNEL_ID)
                 .setContentTitle("Noxa is paused")
                 .setContentText("Protection turns back on by itself at about $at")
                 .setSmallIcon(android.R.drawable.ic_media_pause)
@@ -862,7 +886,32 @@ class GuardianVpnService : VpnService() {
         NetworkWatcher.start(this)        // v1.12: mobile-data blocking + public Wi-Fi guard
     }
 
-    override fun onDestroy() { live = null; stopVpn(); super.onDestroy() }
+    override fun onDestroy() {
+        live = null
+        clockReceiver?.let { try { unregisterReceiver(it) } catch (_: Exception) {} }
+        clockReceiver = null
+        stopVpn()
+        super.onDestroy()
+    }
+
+    // v1.17 (audit of 28 Nov 2026): bedtime follows the phone's clock, and the clock can be changed without
+    // the PIN. Android's own time-changed broadcasts, received only while protection runs.
+    private var clockReceiver: android.content.BroadcastReceiver? = null
+
+    private fun watchClock() {
+        Bedtime.noteClock()
+        if (clockReceiver != null) return
+        val r = object : android.content.BroadcastReceiver() {
+            override fun onReceive(c: Context, i: Intent) {
+                Bedtime.onClockChanged(applicationContext, timeZone = i.action == Intent.ACTION_TIMEZONE_CHANGED)
+            }
+        }
+        val f = android.content.IntentFilter(Intent.ACTION_TIME_CHANGED).apply { addAction(Intent.ACTION_TIMEZONE_CHANGED) }
+        try {
+            if (Build.VERSION.SDK_INT >= 33) registerReceiver(r, f, Context.RECEIVER_EXPORTED) else registerReceiver(r, f)
+            clockReceiver = r
+        } catch (e: Exception) { Log.w(TAG, "clock watch: $e") }
+    }
 
     /** v1.16 (security review of 19 Nov 2026): Android took the VPN away — another VPN app started, or
      *  someone disconnected Noxa in the system's VPN settings. Before, protection just stopped and the
@@ -880,7 +929,7 @@ class GuardianVpnService : VpnService() {
                         NotificationChannel("guardian_alerts", "Security alerts", NotificationManager.IMPORTANCE_HIGH))
                     val text = "Another VPN app took over, or Noxa was disconnected in the phone's VPN settings. " +
                         "Nothing is blocked until you turn protection back on."
-                    mgr.notify(5, Notification.Builder(app, "guardian_alerts")
+                    mgr.notify(5, Notif.builder(app, "guardian_alerts")
                         .setContentTitle("Noxa protection was switched off")
                         .setContentText(text).setStyle(Notification.BigTextStyle().bigText(text))
                         .setSmallIcon(android.R.drawable.stat_sys_warning)
@@ -928,7 +977,7 @@ class GuardianVpnService : VpnService() {
         )
         val today = DailyStats.today()
         val locked = ParentLock.isOn(this)
-        return Notification.Builder(this, CHANNEL_ID)
+        return Notif.builder(this, CHANNEL_ID)
             .setContentTitle(if (locked) "Noxa is protecting you (parent lock)" else "Noxa is protecting you")
             .setContentText(if (today == 0L) "Blocking trackers and ads"
                             else "%,d tracking attempts blocked today".format(today))

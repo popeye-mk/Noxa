@@ -181,7 +181,7 @@ object HomeReport {
                 val dangerApps: List<App>, val spyApps: List<App>, val sentAt: Long,
                 val filters: Filters = Filters(),
                 val health: Health? = null, val takenAwayAt: Long = 0L, val firmware: List<App> = emptyList(),
-                val catchOwnDns: Boolean = false)
+                val catchOwnDns: Boolean = false, val clockChangedAt: Long = 0L)
 
     /** 1.16: things outside Noxa that weaken the device (see DeviceHealth). Yes/no facts and a date only. */
     class Health(val privateDns: Boolean, val securityPatch: String, val patchAgeDays: Int,
@@ -204,6 +204,8 @@ object HomeReport {
             // whether lookups to public resolvers are caught too
             if (f.takenAwayAt > 0L) put("taken_away_at", f.takenAwayAt / 1000)
             put("catches_own_dns", f.catchOwnDns)
+            // 1.17, an added key: the phone's clock was changed by hand while bedtime and the parent lock were on
+            if (f.clockChangedAt > 0L) put("clock_changed_at", f.clockChangedAt / 1000)
         })
         put("blocked_today", f.today)
         put("blocked_days", JSONArray(f.days))
@@ -469,7 +471,8 @@ object HomeReport {
                 App(try { ctx.packageManager.getApplicationLabel(ctx.packageManager.getApplicationInfo(pkg, 0)).toString() }
                     catch (_: Exception) { pkg }, days.toLong(), false)
             },
-            catchOwnDns = GuardianVpnService.catchOwnDns(ctx))
+            catchOwnDns = GuardianVpnService.catchOwnDns(ctx),
+            clockChangedAt = Bedtime.clockChangedAt(ctx).let { if (now - it in 0L..(24L * 60 * 60 * 1000)) it else 0L })
     }
 
     private fun named(ctx: Context, hits: List<Pair<String, Long>>): List<App> = hits.map { (pkg, n) ->

@@ -89,7 +89,7 @@ object StuckAppDetector {
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
             val text = "Noxa blocked $name's own server, and nothing else it tried got through. " +
                 "If $name isn't working, tap to allow just what it needs."
-            mgr.notify(NOTIF_BASE + (pkg.hashCode() and 0x3F), Notification.Builder(ctx, CHANNEL_ID)
+            mgr.notify(NOTIF_BASE + (pkg.hashCode() and 0x3F), Notif.builder(ctx, CHANNEL_ID)
                 .setContentTitle("$name may not be working")
                 .setContentText(text)
                 .setStyle(Notification.BigTextStyle().bigText(text))

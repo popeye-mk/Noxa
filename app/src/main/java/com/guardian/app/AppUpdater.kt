@@ -210,7 +210,7 @@ object AppUpdater {
                 .putExtra(UpdateActivity.EXTRA_VERSION, r.version)
             else Intent(Intent.ACTION_VIEW, Uri.parse(r.url))
             val open = PendingIntent.getActivity(ctx, NOTIF_ID, target, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-            mgr.notify(NOTIF_ID, Notification.Builder(ctx, CHANNEL_ID)
+            mgr.notify(NOTIF_ID, Notif.builder(ctx, CHANNEL_ID)
                 .setContentTitle("Noxa ${r.version} is available")
                 .setContentText(if (oneTap) "Tap to download and install." else "Tap to open the download page.")
                 .setSmallIcon(android.R.drawable.stat_sys_download_done)

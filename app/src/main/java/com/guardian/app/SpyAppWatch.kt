@@ -114,7 +114,7 @@ object SpyAppWatch {
             val open = PendingIntent.getActivity(ctx, NOTIF_ID,
                 Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$pkg"))
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE)
-            mgr.notify(NOTIF_ID, Notification.Builder(ctx, CHANNEL_ID)
+            mgr.notify(NOTIF_ID, Notif.builder(ctx, CHANNEL_ID)
                 .setContentTitle("⚠ Check this app: $name")
                 .setContentText(text).setStyle(Notification.BigTextStyle().bigText(text))
                 .setSmallIcon(android.R.drawable.stat_sys_warning)

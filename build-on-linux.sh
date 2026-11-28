@@ -58,20 +58,19 @@ export ANDROID_HOME="$SDK"
 export ANDROID_SDK_ROOT="$SDK"
 SDKMGR="$SDK/cmdline-tools/latest/bin/sdkmanager"
 
-echo "==> [3/6] SDK packages (platform 34, build-tools, platform-tools) + licenses"
+echo "==> [3/6] SDK packages (platform 36, build-tools, platform-tools) + licenses"
 yes | "$SDKMGR" --sdk_root="$SDK" --licenses >/dev/null 2>&1 || true
 "$SDKMGR" --sdk_root="$SDK" "platform-tools" "platforms;android-36" "build-tools;36.0.0"
 
 echo "==> [4/6] point the project at the SDK"
 echo "sdk.dir=$SDK" > "$ROOT/local.properties"
 
-echo "==> [5/6] Gradle 8.7"
-if [ ! -x "$TOOLS/gradle-8.7/bin/gradle" ]; then
-  echo "    downloading Gradle 8.7 (one time)..."
-  curl -fL -o "$TOOLS/gradle.zip" "https://services.gradle.org/distributions/gradle-8.7-bin.zip"
-  unzip -q -o "$TOOLS/gradle.zip" -d "$TOOLS"
-fi
-GRADLE="$TOOLS/gradle-8.7/bin/gradle"
+echo "==> [5/6] Gradle: the project's own wrapper"
+# v1.17: was a separate Gradle 8.7 download, which the Android plugin 9.x can't use (the build failed), and
+# without a checksum. The wrapper fetches exactly the version CI uses and checks its SHA-256
+# (gradle/wrapper/gradle-wrapper.properties).
+chmod +x "$ROOT/gradlew"
+GRADLE="$ROOT/gradlew"
 
 echo "==> [6/6] Building the APK (first run downloads dependencies, be patient)..."
 cd "$ROOT"

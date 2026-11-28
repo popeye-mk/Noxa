@@ -24,8 +24,8 @@ android {
         // Android 16 rules (v1.15): edge-to-edge (EdgeToEdge.kt), predictive back (no screen
         // overrides back), same-app intents unaffected by the stricter intent matching.
         targetSdk = 36
-        versionCode = 36
-        versionName = "1.16.3"
+        versionCode = 37
+        versionName = "1.17"
     }
 
     signingConfigs {
@@ -85,6 +85,12 @@ android {
     // (DNS cache, filter, stats) never trips over an incidental Android call.
     testOptions {
         unitTests.isReturnDefaultValues = true
+    }
+    // v1.17 (audit of 28 Nov 2026): a call that needs a newer Android than minSdk crashed Noxa on
+    // Android 7. CI runs lint for exactly that check, and a hit fails the build.
+    lint {
+        checkOnly += "NewApi"
+        abortOnError = true
     }
     // The compiled Bloom filter ships as an asset; don't compress it.
     androidResources {

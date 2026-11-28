@@ -119,7 +119,7 @@ object FirmwareWatch {
                 Intent(ctx, AppsActivity::class.java).putExtra(AppsActivity.EXTRA_BLOCK_PKG, pkg)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-            mgr.notify(id, Notification.Builder(ctx, CHANNEL_ID)
+            mgr.notify(id, Notif.builder(ctx, CHANNEL_ID)
                 .setContentTitle("⚠ This device's own software keeps reaching scam servers")
                 .setContentText(text).setStyle(Notification.BigTextStyle().bigText(text))
                 .setSmallIcon(android.R.drawable.stat_sys_warning)

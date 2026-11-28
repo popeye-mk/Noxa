@@ -74,7 +74,13 @@ object DnsPacket {
             pos += 1
             if (pos + labelLen > len) return null
             if (sb.isNotEmpty()) sb.append('.')
-            for (i in 0 until labelLen) sb.append((p[pos + i].toInt() and 0xFF).toChar())
+            for (i in 0 until labelLen) {
+                val c = p[pos + i].toInt() and 0xFF
+                // v1.17: a dot INSIDE a label ("example.com" as one label) read like the real name, so its
+                // answer went into the cache under the real name and was served to every app (audit of 28 Nov)
+                if (c == '.'.code) return null
+                sb.append(c.toChar())
+            }
             pos += labelLen
         }
         if (pos + 4 > len) return null                   // need QTYPE + QCLASS

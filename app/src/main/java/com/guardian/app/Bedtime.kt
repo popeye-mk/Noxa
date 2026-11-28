@@ -45,9 +45,11 @@ object Bedtime {
         else -> nowMinutes >= start || nowMinutes < end
     }
 
-    /** Pure: is this app offline now? System/unknown lookups are never touched. */
-    fun blocks(pkg: String, active: Boolean, all: Boolean, chosen: Set<String>): Boolean =
-        active && pkg != AppStats.UNKNOWN && (all || pkg in chosen)
+    /** Pure: is this app offline now? System/unknown lookups are left alone - except with "all apps" on
+     *  Android 7-9 ([unknownCounts]), where Android can't name the app behind ANY lookup, so every lookup is
+     *  "unknown" and bedtime did nothing at all (audit of 28 Nov 2026). Calls and texts need no lookups. */
+    fun blocks(pkg: String, active: Boolean, all: Boolean, chosen: Set<String>, unknownCounts: Boolean = false): Boolean =
+        active && (if (pkg == AppStats.UNKNOWN) all && unknownCounts else all || pkg in chosen)
 
     /** Pure: "21:00 to 07:00, all apps" for the menu. */
     fun describe(on: Boolean, start: Int, end: Int, all: Boolean, chosen: Int): String =
@@ -85,7 +87,48 @@ object Bedtime {
             cachedActive = active(c.get(Calendar.HOUR_OF_DAY) * 60 + c.get(Calendar.MINUTE), start, end)
             cachedMinute = minute
         }
-        return blocks(pkg, cachedActive, all, apps)
+        return blocks(pkg, cachedActive, all, apps, unknownCounts = android.os.Build.VERSION.SDK_INT < 29)
+    }
+
+    // --- v1.17: bedtime follows the phone's clock, and changing the clock needs no PIN ---------------------
+    private const val KEY_CLOCK_CHANGED = "clock_changed_at"
+    private const val CLOCK_JUMP_MS = 10L * 60 * 1000
+    @Volatile private var clockBase = Long.MIN_VALUE
+
+    /** Pure, unit-tested: did the clock move by more than a small network correction? */
+    fun clockJumped(oldBase: Long, newBase: Long): Boolean =
+        oldBase != Long.MIN_VALUE && kotlin.math.abs(newBase - oldBase) > CLOCK_JUMP_MS
+
+    /** Wall clock minus time since boot: constant unless someone (or the network) sets the clock. */
+    private fun base(): Long = System.currentTimeMillis() - android.os.SystemClock.elapsedRealtime()
+
+    fun noteClock() { clockBase = base() }
+
+    fun clockChangedAt(ctx: Context): Long =
+        ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getLong(KEY_CLOCK_CHANGED, 0L)
+
+    /** Android said the time or time zone changed. With bedtime and the parent lock on, a parent hears it:
+     *  a notification on the device, and the home server at once. */
+    fun onClockChanged(ctx: Context, timeZone: Boolean) {
+        val now = base()
+        val jumped = timeZone || clockJumped(clockBase, now)
+        clockBase = now
+        cachedMinute = -1
+        if (!jumped || !isOn(ctx) || !ParentLock.isOn(ctx)) return
+        ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+            .putLong(KEY_CLOCK_CHANGED, System.currentTimeMillis()).apply()
+        try {
+            val mgr = ctx.getSystemService(android.app.NotificationManager::class.java)
+            if (android.os.Build.VERSION.SDK_INT >= 26) mgr.createNotificationChannel(android.app.NotificationChannel(
+                "guardian_alerts", "Security alerts", android.app.NotificationManager.IMPORTANCE_HIGH))
+            val text = "The phone's " + (if (timeZone) "time zone" else "clock") + " was changed. Bedtime follows " +
+                "the phone's clock, so it may have ended early."
+            mgr.notify(7, Notif.builder(ctx, "guardian_alerts")
+                .setContentTitle("The clock was changed")
+                .setContentText(text).setStyle(android.app.Notification.BigTextStyle().bigText(text))
+                .setSmallIcon(android.R.drawable.stat_sys_warning).setAutoCancel(true).build())
+        } catch (_: Exception) {}
+        if (HomeReport.isOn(ctx)) Thread { try { HomeReport.send(ctx) } catch (_: Exception) {} }.start()
     }
 
     /** v1.14: set by the home server (HomeRules). "21:00" / "07:00"; a bad time is ignored. */
@@ -122,6 +165,8 @@ object Bedtime {
         AlertDialog.Builder(activity)
             .setTitle("🌙 Bedtime")
             .setMessage("In the quiet hours the chosen apps get no internet on this device. Calls and texts still work." +
+                (if (android.os.Build.VERSION.SDK_INT < 29) "\n\nOn this Android version (before 10) Noxa can't tell " +
+                    "apps apart: choose \"all apps\"; single chosen apps are not blocked." else "") +
                 (if (HomeRules.isManaged("bedtime")) "\n\nSet by your home server — a change here comes back at the next report." else ""))
             .setItems(items) { _, i ->
                 when (i) {
