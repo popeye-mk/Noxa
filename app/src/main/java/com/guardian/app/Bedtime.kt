@@ -99,6 +99,17 @@ object Bedtime {
     fun clockJumped(oldBase: Long, newBase: Long): Boolean =
         oldBase != Long.MIN_VALUE && kotlin.math.abs(newBase - oldBase) > CLOCK_JUMP_MS
 
+    /** Pure, unit-tested: is this clock change worth telling a parent? Only one made BY HAND: the matching
+     *  "automatic" setting is off (changes from the network - travel, a TV box setting its clock after boot -
+     *  are not), and not in the first 10 minutes after a restart. */
+    fun reportClockChange(timeZone: Boolean, jumped: Boolean, autoTime: Boolean, autoZone: Boolean,
+                          sinceBootMs: Long): Boolean =
+        sinceBootMs > 10L * 60 * 1000 && (if (timeZone) !autoZone else jumped && !autoTime)
+
+    private fun autoSetting(ctx: Context, name: String): Boolean = try {
+        android.provider.Settings.Global.getInt(ctx.contentResolver, name, 1) == 1
+    } catch (_: Exception) { true }
+
     /** Wall clock minus time since boot: constant unless someone (or the network) sets the clock. */
     private fun base(): Long = System.currentTimeMillis() - android.os.SystemClock.elapsedRealtime()
 
@@ -111,10 +122,14 @@ object Bedtime {
      *  a notification on the device, and the home server at once. */
     fun onClockChanged(ctx: Context, timeZone: Boolean) {
         val now = base()
-        val jumped = timeZone || clockJumped(clockBase, now)
+        val jumped = clockJumped(clockBase, now)
         clockBase = now
         cachedMinute = -1
-        if (!jumped || !isOn(ctx) || !ParentLock.isOn(ctx)) return
+        if (!isOn(ctx) || !ParentLock.isOn(ctx)) return
+        if (!reportClockChange(timeZone, jumped,
+                autoTime = autoSetting(ctx, android.provider.Settings.Global.AUTO_TIME),
+                autoZone = autoSetting(ctx, android.provider.Settings.Global.AUTO_TIME_ZONE),
+                sinceBootMs = android.os.SystemClock.elapsedRealtime())) return
         ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
             .putLong(KEY_CLOCK_CHANGED, System.currentTimeMillis()).apply()
         try {

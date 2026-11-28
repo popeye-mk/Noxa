@@ -98,7 +98,7 @@ object FamilyFilter {
         val p = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         if (!p.getBoolean(KEY_ON, false)) return
         if (System.currentTimeMillis() - p.getLong(KEY_LAST_CHECK, 0L) < WEEK_MS && hasFile(ctx)) return
-        if (NetworkWatcher.onMobileData) return
+        if (!VpnSlot.unmeteredUp(ctx)) return
         p.edit().putLong(KEY_LAST_CHECK, System.currentTimeMillis()).apply()
         Thread { try { download(ctx) } catch (_: Exception) {} }.start()
     }

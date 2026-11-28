@@ -64,7 +64,9 @@ class NoxaWidget : AppWidgetProvider() {
             val svc = Intent(ctx, GuardianVpnService::class.java)
             val button: PendingIntent = when {
                 // The user must see something first -> the app handles it.
-                tunnel || VpnService.prepare(ctx) != null -> openApp
+                // v1.17: prepare() is only asked when no other VPN is up - for an app allowed before it makes
+                // that app the active VPN again, cutting off the other one (see VpnSlot)
+                tunnel || (!on && (VpnSlot.anyVpnUp(ctx) || VpnService.prepare(ctx) != null)) -> openApp
                 on && ParentLock.isOn(ctx) -> openApp                  // v1.14: the app asks the PIN
                 on -> PendingIntent.getService(ctx, 11,
                     svc.setAction(GuardianVpnService.ACTION_STOP), flags)
