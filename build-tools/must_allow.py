@@ -43,6 +43,17 @@ MUST_ALLOW = [
     # 23 Nov 2026: abuse.ch ThreatFox named these because someone once parked a bad file there. Python's
     # package store: blocking it breaks every "pip install".
     "pypi.org", "files.pythonhosted.org",
+    # 28 Nov 2026 audit against the 100,000 most-used names. Whole services that a list blocks as one
+    # domain; a bad subdomain under them is still blocked on its own.
+    # Cloud and network infrastructure (like amazonaws.com above):
+    "aliyuncs.com", "yahoodns.net", "apple-dns.net", "aadrm.com", "sbcglobal.net", "iij.jp",
+    "mybluehost.me", "biz.ua", "ru.com", "tw1.ru", "moph.go.th",
+    # Publishing, picture and newsletter platforms (one bad page is not the platform):
+    "telegra.ph", "iili.io", "beehiiv.com", "judge.me", "list-manage.com", "s.id", "shortpixel.ai",
+    # Company e-mail link protection: every link in a protected work e-mail goes through these.
+    "urldefense.com", "urldefense.proofpoint.com", "proofpoint.com",
+    # Real crypto exchanges that a mining list names next to the miners:
+    "binance.us", "bithumb.com", "bitpanda.com", "bitpay.com", "changelly.com",
 ]
 
 # The family filter (adult / gambling / dating) must additionally never flag
@@ -61,4 +72,9 @@ FAMILY_MUST_ALLOW = MUST_ALLOW + [
     # companies, a big Chinese shop and a developer tool that a list calls "adult". One bad customer
     # page is not the whole service.
     "blogspot.ru", "sslip.io", "vip.com", "prv.pl", "transip.me", "meusitehostgator.com.br",
+    # 28 Nov 2026 audit: everyday sites in the family lists (events, news, shops, sport, school, health).
+    "eventbrite.com", "timeout.com", "mashable.com", "vice.com", "mediafire.com", "urbanoutfitters.com",
+    "bershka.com", "sofascore.com", "365scores.com", "sportingnews.com", "mundodeportivo.com",
+    "deadspin.com", "webull.com", "period-calendar.com", "nicovideo.jp", "kmib.net", "cosmopolitan.com",
+    "yes24.com", "chaoxing.com", "queer.de", "silvergames.com",
 ]
