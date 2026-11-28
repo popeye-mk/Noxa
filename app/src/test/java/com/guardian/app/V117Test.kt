@@ -17,7 +17,7 @@ class V117Test {
         assertTrue(FilterSanity.fromTheFuture("9999-01-01 00:00:00", now))
         assertTrue(FilterSanity.fromTheFuture("2027-01-01 00:00:00", now))
         assertFalse(FilterSanity.fromTheFuture("2026-11-24 04:17:00", now))   // today's real build
-        assertFalse(FilterSanity.fromTheFuture("2026-11-25 10:00:00", now))   // a clock a day off is fine
+        assertFalse(FilterSanity.fromTheFuture("2026-12-10 10:00:00", now))   // a phone clock weeks behind is fine
         assertFalse(FilterSanity.fromTheFuture("", now))
     }
 
@@ -45,6 +45,16 @@ class V117Test {
         assertFalse(Bedtime.clockJumped(1_000_000L, 1_000_000L + 30_000))       // 30 s: the network fixing it
         assertTrue(Bedtime.clockJumped(1_000_000L, 1_000_000L + 3 * 60 * 60 * 1000))   // 3 hours forward
         assertTrue(Bedtime.clockJumped(1_000_000_000L, 1_000_000_000L - 20 * 60 * 1000)) // 20 min back
+    }
+
+    @Test fun onlyAClockChangedByHandIsReported() {
+        val up = 60L * 60 * 1000                                              // an hour after a restart
+        assertTrue(Bedtime.reportClockChange(false, jumped = true, autoTime = false, autoZone = true, sinceBootMs = up))
+        assertFalse(Bedtime.reportClockChange(false, jumped = true, autoTime = true, autoZone = true, sinceBootMs = up))   // the network
+        assertFalse(Bedtime.reportClockChange(false, jumped = false, autoTime = false, autoZone = true, sinceBootMs = up)) // seconds only
+        assertFalse(Bedtime.reportClockChange(false, jumped = true, autoTime = false, autoZone = true, sinceBootMs = 60_000)) // just booted
+        assertTrue(Bedtime.reportClockChange(true, jumped = false, autoTime = true, autoZone = false, sinceBootMs = up))   // zone by hand
+        assertFalse(Bedtime.reportClockChange(true, jumped = false, autoTime = true, autoZone = true, sinceBootMs = up))   // travel
     }
 
     // ---- DNS: a dot inside a label, a reply without a question -----------------------

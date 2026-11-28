@@ -34,13 +34,14 @@ object FilterSanity {
     /** v1.17: the bits match the item count the header claims (the build aims at half the bits set). */
     fun fillOk(f: BloomFilter): Boolean = f.fillRatio() in 0.3..0.7
 
-    /** v1.17, pure: a list "built" more than two days in the future. Taken, it would have made every real
-     *  update look older and be refused, on every phone, for good (audit of 28 Nov 2026). Dates are the
-     *  build's "YYYY-MM-DD HH:MM:SS" in UTC, which sort correctly as text. */
+    /** v1.17, pure: a list "built" more than 30 days in the future. Taken, it would have made every real
+     *  update look older and be refused, on every phone, for good (audit of 28 Nov 2026). 30 days, not less:
+     *  a phone whose clock is a few days behind must still take real updates. Dates are the build's
+     *  "YYYY-MM-DD HH:MM:SS" in UTC, which sort correctly as text. */
     fun fromTheFuture(builtAt: String, now: Long): Boolean {
         val fmt = java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", java.util.Locale.US)
         fmt.timeZone = java.util.TimeZone.getTimeZone("UTC")
-        return builtAt > fmt.format(java.util.Date(now + 2L * 24 * 60 * 60 * 1000))
+        return builtAt > fmt.format(java.util.Date(now + 30L * 24 * 60 * 60 * 1000))
     }
 
     /** Read at most MAX_BYTES; null when the body is bigger (a huge file is never a list of ours). */

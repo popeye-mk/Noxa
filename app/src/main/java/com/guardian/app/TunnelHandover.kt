@@ -52,12 +52,6 @@ object TunnelHandover {
         p.edit().putBoolean(KEY_PENDING, false).apply()
         if (!bringBack(p.getBoolean(KEY_WANTED, true), familyDevice(ctx))) return false
         GuardianVpnService.setWantsProtection(ctx, true)             // at once: the watchdog heals a start that fails
-        // v1.17: another VPN app now holds Android's VPN permission (it took the tunnel's place). Starting Noxa
-        // can't take it back without the user; the watchdog's "protection stopped" alert says so instead.
-        if (android.net.VpnService.prepare(ctx) != null) {
-            try { WatchdogReceiver.schedule(ctx) } catch (_: Exception) {}
-            return false
-        }
         val svc = Intent(ctx, GuardianVpnService::class.java).setAction(GuardianVpnService.ACTION_START)
         try {
             if (Build.VERSION.SDK_INT >= 26) ctx.startForegroundService(svc) else ctx.startService(svc)

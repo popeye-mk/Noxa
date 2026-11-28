@@ -35,7 +35,6 @@ object TunnelController {
             isUp = newState == Tunnel.State.UP
             Log.i(TAG, "tunnel state -> $newState")
             val ctx = appCtx ?: return
-            try { NoxaWidget.refreshAll(ctx) } catch (_: Exception) {}
             if (wasUp && newState == Tunnel.State.DOWN && !downByUs) takenAway(ctx)
         }
     }
@@ -51,7 +50,13 @@ object TunnelController {
                 ctx.getSharedPreferences(GuardianVpnService.PREFS, Context.MODE_PRIVATE).edit()
                     .putLong(GuardianVpnService.KEY_TAKEN_AWAY, System.currentTimeMillis()).apply()
                 NetworkWatcher.userTookOver(ctx)                  // the public Wi-Fi guard no longer owns it
-                val back = TunnelHandover.restore(ctx)
+                // Another VPN app took the slot (a work VPN, Tailscale): on an adult's phone that is their
+                // choice and Noxa doesn't fight it. On a family device the filter comes back - a VPN app is
+                // the classic way around it.
+                val back = if (!TunnelHandover.familyDevice(ctx) && VpnSlot.anyVpnUp(ctx)) {
+                    TunnelHandover.forget(ctx); false
+                } else TunnelHandover.restore(ctx)
+                try { NoxaWidget.refreshAll(ctx) } catch (_: Exception) {}
                 val text = "Hide my IP was switched off outside Noxa (another VPN app, or the phone's VPN settings). " +
                     (if (back) "Noxa's own blocking is back on." else "Nothing is blocked until you turn protection back on.")
                 val mgr = ctx.getSystemService(android.app.NotificationManager::class.java)
@@ -85,8 +90,9 @@ object TunnelController {
         val dns = TunnelDns.choose(blockTrackers, familyWanted(ctx))
         val text = if (dns != null) TunnelDns.withDns(configText, dns) else configText
         val cfg = Config.parse(BufferedReader(StringReader(text)))
-        downByUs = false
+        downByUs = true            // a DOWN while we bring it up (replacing a running tunnel) is ours too
         backend(ctx).setState(tunnel, Tunnel.State.UP, cfg)
+        downByUs = false
         isUp = true
         try { NoxaWidget.refreshAll(ctx) } catch (_: Exception) {}
     }

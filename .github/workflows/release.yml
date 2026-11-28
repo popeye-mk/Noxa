@@ -38,25 +38,32 @@ jobs:
       contents: write   # to attach the APK to the release
     steps:
       # v1.17 (audit of 28 Nov 2026): a hand-started run signed ANY ref typed here - also a pull request from
-      # someone else's fork (refs/pull/N/head, or its commit hash). Only main and release tags are signed now.
+      # someone else's fork (refs/pull/N/head, or its commit hash). Only main and release tags are signed now,
+      # always checked out by their full name, so a branch can't pose as a tag.
       - name: Only main or a release tag is ever signed
-        if: github.event_name == 'workflow_dispatch'
+        id: what
         env:
+          EVENT: ${{ github.event_name }}
           REF: ${{ inputs.ref }}
           TAG: ${{ inputs.tag }}
         run: |
-          for r in "$REF" "$TAG"; do
-            case "$r" in
-              ""|main|refs/heads/main|v[0-9.]*|V[0-9.]*|refs/tags/v[0-9.]*|refs/tags/V[0-9.]*) ;;
-              *) echo "::error::Only main or a release tag can be signed (got: $r). Nothing was built."; exit 1 ;;
-            esac
-          done
+          # A release published on GitHub builds its own tag, as before.
+          if [ "$EVENT" != "workflow_dispatch" ]; then echo "ref=$GITHUB_REF" >> "$GITHUB_OUTPUT"; exit 0; fi
+          tagre='^[vV]\.?[0-9]+(\.[0-9]+)*$'
+          if ! [[ "$TAG" =~ $tagre ]]; then
+            echo "::error::'$TAG' is not a release tag (like v1.17). Nothing was built."; exit 1
+          fi
+          r="${REF#refs/tags/}"
+          if [ -z "$REF" ] || [ "$REF" = "$TAG" ]; then out="refs/tags/$TAG"
+          elif [ "$REF" = "main" ] || [ "$REF" = "refs/heads/main" ]; then out="refs/heads/main"
+          elif [[ "$r" =~ $tagre ]]; then out="refs/tags/$r"
+          else echo "::error::Only main or a release tag can be signed (got: $REF). Nothing was built."; exit 1
+          fi
+          echo "ref=$out" >> "$GITHUB_OUTPUT"
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          # an empty "ref", or the tag's own name typed there, builds the tag itself — by its full name
-          # (refs/tags/…): checkout's short-name lookup of a tag failed on 26 Oct
-          ref: ${{ github.event_name == 'workflow_dispatch' && ((inputs.ref != '' && inputs.ref != inputs.tag) && inputs.ref || format('refs/tags/{0}', inputs.tag)) || github.ref }}
+          ref: ${{ steps.what.outputs.ref }}
           persist-credentials: false
 
       - name: Check signing secrets are set
