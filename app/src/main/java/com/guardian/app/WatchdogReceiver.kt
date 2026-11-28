@@ -46,8 +46,13 @@ class WatchdogReceiver : BroadcastReceiver() {
         } catch (_: Exception) { /* try again on the next tick */ }
     }
 
-    /** Protection is wanted but can't restart by itself: say so, once. */
+    /** Protection is wanted but can't restart by itself: say so, once. v1.17: really once - it was posted
+     *  again on every 15-minute tick, so someone using a work VPN got a buzz four times an hour. Said again
+     *  only after protection has run in between ([stoppedSaid] is cleared when it starts). */
     private fun notifyStopped(ctx: Context) {
+        val p = ctx.getSharedPreferences(GuardianVpnService.PREFS, Context.MODE_PRIVATE)
+        if (p.getBoolean(KEY_STOPPED_SAID, false)) return
+        p.edit().putBoolean(KEY_STOPPED_SAID, true).apply()
         try {
             val mgr = ctx.getSystemService(android.app.NotificationManager::class.java)
             if (Build.VERSION.SDK_INT >= 26) {
@@ -55,7 +60,7 @@ class WatchdogReceiver : BroadcastReceiver() {
                     "guardian_alerts", "Security alerts", android.app.NotificationManager.IMPORTANCE_HIGH))
             }
             val open = PendingIntent.getActivity(ctx, 5, Intent(ctx, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
-            mgr.notify(5, android.app.Notification.Builder(ctx, "guardian_alerts")
+            mgr.notify(5, Notif.builder(ctx, "guardian_alerts")
                 .setContentTitle("Noxa protection stopped")
                 .setContentText("Android removed Noxa's VPN permission. Tap to turn protection back on.")
                 .setSmallIcon(android.R.drawable.stat_sys_warning)
@@ -64,6 +69,12 @@ class WatchdogReceiver : BroadcastReceiver() {
     }
 
     companion object {
+        const val KEY_STOPPED_SAID = "stopped_said"
+        /** Protection is running again: the next "stopped" may be said. */
+        fun stoppedResolved(ctx: Context) {
+            ctx.getSharedPreferences(GuardianVpnService.PREFS, Context.MODE_PRIVATE).edit()
+                .putBoolean(KEY_STOPPED_SAID, false).apply()
+        }
         private const val REQ = 1001
         private const val REQ_RESUME = 1002
         private const val EXTRA_RESUME = "resume"

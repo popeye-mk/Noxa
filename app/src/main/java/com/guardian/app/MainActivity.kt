@@ -185,7 +185,9 @@ class MainActivity : Activity() {
             status.text = getString(R.string.on)
             askBatteryExemption()
         } else {
-            toggle.isChecked = false
+            // v1.17: without firing the listener - with a parent lock it asked the PIN to "turn protection off",
+            // and Cancel left the switch ON while nothing was protected
+            syncSwitch(false)
         }
     }
 

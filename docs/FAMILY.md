@@ -8,12 +8,14 @@ All of these are **off by default** and live under *Per-app details → Settings
 | **Parent lock** | A PIN before protection can be switched off, paused, or weakened (an app bypassing Noxa, allowing a blocked site, taking a site off the block list, changing the home-server settings). The Quick Settings tile, the widget and the notification can no longer switch protection off — they open the app, which asks. Blocking *more* never needs the PIN. | More settings → Parent lock |
 | **Bedtime** | Quiet hours per device ("21:00 to 07:00", may cross midnight). Every app, or the ones you choose, get no internet in that window. Calls and texts don't use DNS and keep working. The live feed shows "Bedtime (set by a parent)". | More settings → Bedtime |
 | **Safe search** | Google, YouTube, Bing, DuckDuckGo and Yandex are forced into their safe / restricted mode: a lookup of the search site is answered with a CNAME to the site's own safe-mode address (forcesafesearch.google.com, restrict.youtube.com, strict.bing.com, safe.duckduckgo.com, familysearch.yandex.ru) plus its real addresses — the technique family DNS services use, done on the device. Nothing is blocked outright. | More settings → Safe search |
-| **Family filter** | Adult, gambling and dating sites blocked (UT1's adult, porn, mixed_adult, lingerie, gambling, arjel and dating categories, plus HaGeZi NSFW, OISD NSFW and HaGeZi Gambling for what UT1 misses, minus Noxa's never-block list). Several million domains, rebuilt weekly and published as a rolling GitHub release asset; downloaded only when you switch it on (about 14 MB, Wi-Fi), verified by SHA-256. Education sites (UT1's sexual_education) are deliberately left alone. Your own Allowed sites win. | More settings → Family filter |
+| **Family filter** | Adult, gambling and dating sites blocked, and proxies, anonymisers and VPN services that get around the filter (UT1's adult, porn, mixed_adult, lingerie, gambling, arjel, dating and redirector categories, plus HaGeZi NSFW, OISD NSFW and HaGeZi Gambling for what UT1 misses, minus Noxa's never-block list). Several million domains, rebuilt weekly and published as a rolling GitHub release asset; downloaded when you switch it on (about 14 MB) and refreshed weekly on Wi-Fi only, verified by SHA-256. Education sites (UT1's sexual_education) are deliberately left alone. Your own Allowed sites win. | More settings → Family filter |
 | **Report to my home server** | One screen in your own house for every device: see [HOME-SERVER.md](HOME-SERVER.md). | More settings → Report to my home server |
 
 Since 1.16 a home server also hears at once when the VPN is taken away from Noxa outside the app
 (`protection.taken_away_at`), and whether Android's "Private DNS" is sending lookups past it
 (`device_health.private_dns_bypass`) — the two quiet ways protection gets switched off on a child's device.
+Since 1.17 it also hears when the phone's clock is changed while bedtime and the parent lock are on
+(`protection.clock_changed_at`), and the tunnel being switched off outside Noxa counts as "taken away" too.
 
 ## Honest limits
 
@@ -29,7 +31,15 @@ Since 1.16 a home server also hears at once when the VPN is taken away from Noxa
   miss.
 - **Safe search** covers the five search sites above. A search site not on
   the list isn't covered.
-- **Bedtime** cuts internet, not the device: offline games still run.
+- **Bedtime** cuts internet, not the device: offline games still run. It
+  follows the phone's clock; changing the clock is reported (see above), not
+  prevented.
+- **Android 7, 8 and 9** can't tell Noxa which app made a lookup. There,
+  bedtime works only with "all apps", and per-app blocking, "Wi-Fi only" and
+  per-app counts do nothing. Android 10 and newer have all of it.
+- **The PIN** (since 1.17) is also asked to restore a backup, change the DNS
+  provider, switch off encrypted DNS or strict scam protection, let a blocked
+  app online again or give an app mobile data back.
 - **"Hide my IP" (the tunnel).** Only one VPN can run, so Noxa's own filter
   rests while the tunnel is on. Since 1.16.1 the tunnel then uses AdGuard
   Family DNS whenever the family filter or safe search is on: adult sites

@@ -25,12 +25,50 @@ object TunnelController {
     @Volatile var isUp = false
         private set
 
+    @Volatile private var appCtx: Context? = null
+    @Volatile private var downByUs = false          // our own down(): not "taken away"
+
     private val tunnel = object : Tunnel {
         override fun getName(): String = "guardian"
         override fun onStateChange(newState: Tunnel.State) {
+            val wasUp = isUp
             isUp = newState == Tunnel.State.UP
             Log.i(TAG, "tunnel state -> $newState")
+            val ctx = appCtx ?: return
+            try { NoxaWidget.refreshAll(ctx) } catch (_: Exception) {}
+            if (wasUp && newState == Tunnel.State.DOWN && !downByUs) takenAway(ctx)
         }
+    }
+
+    /** v1.17 (audit of 28 Nov 2026): Android ended the tunnel - "Disconnect" in the phone's VPN settings, or
+     *  another VPN app took over. Before, that left the phone with neither tunnel nor filter, without a word,
+     *  and on a child's phone it was a way off without the PIN. Now Noxa's own filter comes back (when Android
+     *  still lets it), the user is told, and a home server hears it at once. */
+    private fun takenAway(ctx: Context) {
+        android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
+            try {
+                if (isUp) return@postDelayed                      // it came back meanwhile
+                ctx.getSharedPreferences(GuardianVpnService.PREFS, Context.MODE_PRIVATE).edit()
+                    .putLong(GuardianVpnService.KEY_TAKEN_AWAY, System.currentTimeMillis()).apply()
+                NetworkWatcher.userTookOver(ctx)                  // the public Wi-Fi guard no longer owns it
+                val back = TunnelHandover.restore(ctx)
+                val text = "Hide my IP was switched off outside Noxa (another VPN app, or the phone's VPN settings). " +
+                    (if (back) "Noxa's own blocking is back on." else "Nothing is blocked until you turn protection back on.")
+                val mgr = ctx.getSystemService(android.app.NotificationManager::class.java)
+                if (android.os.Build.VERSION.SDK_INT >= 26) mgr.createNotificationChannel(android.app.NotificationChannel(
+                    "guardian_alerts", "Security alerts", android.app.NotificationManager.IMPORTANCE_HIGH))
+                mgr.notify(6, Notif.builder(ctx, "guardian_alerts")
+                    .setContentTitle("Hide my IP was switched off")
+                    .setContentText(text).setStyle(android.app.Notification.BigTextStyle().bigText(text))
+                    .setSmallIcon(android.R.drawable.stat_sys_warning)
+                    .setContentIntent(android.app.PendingIntent.getActivity(ctx, 6,
+                        android.content.Intent(ctx, MainActivity::class.java), android.app.PendingIntent.FLAG_IMMUTABLE))
+                    .setAutoCancel(true).build())
+                if (HomeReport.isOn(ctx)) Thread {
+                    try { HomeReport.send(ctx) } catch (_: Exception) {}
+                }.start()
+            } catch (e: Exception) { Log.w(TAG, "tunnel taken away: $e") }
+        }, 3000)
     }
 
     private fun backend(ctx: Context): Backend =
@@ -41,12 +79,16 @@ object TunnelController {
      *  IP hidden AND trackers blocked). With the Family filter or Safe search on,
      *  a family resolver is used whatever [blockTrackers] says. Throws on failure
      *  so the UI can report it. */
+    @Synchronized          // v1.17: the public Wi-Fi guard and the user can't both bring it up at once
     fun up(ctx: Context, configText: String, blockTrackers: Boolean) {
+        appCtx = ctx.applicationContext
         val dns = TunnelDns.choose(blockTrackers, familyWanted(ctx))
         val text = if (dns != null) TunnelDns.withDns(configText, dns) else configText
         val cfg = Config.parse(BufferedReader(StringReader(text)))
+        downByUs = false
         backend(ctx).setState(tunnel, Tunnel.State.UP, cfg)
         isUp = true
+        try { NoxaWidget.refreshAll(ctx) } catch (_: Exception) {}
     }
 
     /** The Family filter or Safe search is switched on (read from the saved choice:
@@ -69,13 +111,16 @@ object TunnelController {
     fun familyWanted(ctx: Context): Boolean = TunnelDns.familyResolver(familyOn(ctx), familyInTunnel(ctx))
 
     /** Bring the tunnel DOWN. Safe to call even if it was never up. */
+    @Synchronized
     fun down(ctx: Context) {
+        downByUs = true
         try {
             backend(ctx).setState(tunnel, Tunnel.State.DOWN, null)
         } catch (e: Exception) {
             Log.w(TAG, "tunnel down: $e")
         }
         isUp = false
+        try { NoxaWidget.refreshAll(ctx) } catch (_: Exception) {}
     }
 }
 

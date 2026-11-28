@@ -32,12 +32,14 @@ object FilterUpdater {
     private const val PREFS = "guardian_filter"
     private const val KEY_BUILT_AT = "filter_built_at"
     private const val KEY_LAST_CHECK = "filter_last_check"
+    private const val KEY_LAST_REACHED = "filter_last_reached"   // v1.17: the update source answered
     const val FILTER_FILE = "guardian-default.gbf"
 
     /** The built date of the filter currently in use (downloaded, or bundled). */
     fun currentBuiltAt(ctx: Context): String {
         ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            .getString(KEY_BUILT_AT, null)?.let { return it }
+            .getString(KEY_BUILT_AT, null)
+            ?.let { if (!FilterSanity.fromTheFuture(it, System.currentTimeMillis())) return it }   // v1.17
         return bundledBuiltAt(ctx)
     }
 
@@ -51,6 +53,7 @@ object FilterUpdater {
     fun downloadedIsNewer(ctx: Context): Boolean {
         val stored = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             .getString(KEY_BUILT_AT, null) ?: return false
+        if (FilterSanity.fromTheFuture(stored, System.currentTimeMillis())) return false   // v1.17: never trusted
         return stored > bundledBuiltAt(ctx)   // ISO-ish timestamps compare as text
     }
 
@@ -59,9 +62,13 @@ object FilterUpdater {
     fun checkAndUpdate(ctx: Context): String {
         return try {
             val manifest = httpGet(MANIFEST_URL) ?: return "Couldn't reach the update source."
+            ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+                .putLong(KEY_LAST_REACHED, System.currentTimeMillis()).apply()
             val json = JSONObject(String(manifest, Charsets.UTF_8))
             val remote = json.optString("built_at", "")
             if (remote.isEmpty()) return "No update info available."
+            if (FilterSanity.fromTheFuture(remote, System.currentTimeMillis()))
+                return "The update's date is in the future — kept the current list."
             val current = currentBuiltAt(ctx)
             // ISO-ish "YYYY-MM-DD HH:MM:SS" sorts correctly as text.
             if (remote <= current) return "Already up to date ($current)."
@@ -132,7 +139,21 @@ object FilterUpdater {
         }
     }
 
-    /** Quiet once-a-day check, fired on service start. Applies on next restart. */
+    /** v1.17: when the phone last tried, and when the update source last answered (0 = never). */
+    fun lastAttempt(ctx: Context): Long =
+        ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getLong(KEY_LAST_CHECK, 0L)
+    fun lastReached(ctx: Context): Long =
+        ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getLong(KEY_LAST_REACHED, 0L)
+
+    /** Pure, unit-tested: say "couldn't download" only when the phone really tried (over an hour ago) and the
+     *  update source hasn't answered for two days. A list that is old because no new one was published, or a
+     *  check still running, is not the phone's connection. */
+    fun downloadFailing(ageDays: Int, lastAttempt: Long, lastReached: Long, now: Long): Boolean =
+        ageDays > 14 && lastAttempt != 0L && now - lastAttempt > 60L * 60 * 1000 &&
+            now - lastReached > 2L * 24 * 60 * 60 * 1000
+
+    /** Quiet once-a-day check. v1.17: also from the watchdog's regular check, not only when protection
+     *  starts - a phone or TV that runs for weeks never restarted it, so its list fell up to 14 days behind. */
     fun autoCheck(ctx: Context) {
         val p = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val last = p.getLong(KEY_LAST_CHECK, 0L)

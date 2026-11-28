@@ -1,0 +1,9 @@
+1.17 — fixes from a full audit
+
+• Works again on Android 7 (it couldn't start there).
+• Uses far less battery while the phone is awake.
+• Parent lock: restoring a backup and every switch that weakens protection now ask the PIN.
+• Protection comes back when Android switches the tunnel off.
+• Lists update daily even when Noxa runs for weeks.
+• A parent hears when the clock is changed during bedtime.
+• Fewer wrongly blocked sites (shops, VPN services, cloud services).

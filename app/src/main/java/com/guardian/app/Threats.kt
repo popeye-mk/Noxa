@@ -96,7 +96,7 @@ object Threats {
             }
             val open = PendingIntent.getActivity(ctx, NOTIF_BASE, Intent(ctx, LiveActivity::class.java),
                 PendingIntent.FLAG_IMMUTABLE)
-            mgr.notify(NOTIF_BASE + (domain.hashCode() and 0x7FFF), Notification.Builder(ctx, CHANNEL_ID)
+            mgr.notify(NOTIF_BASE + (domain.hashCode() and 0x7FFF), Notif.builder(ctx, CHANNEL_ID)
                 .setContentTitle(title)
                 .setContentText(body)
                 .setStyle(Notification.BigTextStyle().bigText(body))

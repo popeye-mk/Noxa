@@ -80,22 +80,25 @@ object FamilyFilter {
         val bytes = httpGet(URL_) ?: return "Couldn't download the family filter."
         if (!BloomFilter.isValidFile(bytes)) return "The downloaded file was invalid — nothing changed."
         if (!sha256Hex(bytes).equals(sha, ignoreCase = true)) return "The download failed its integrity check — nothing changed."
-        if (!FilterSanity.familyOk(BloomFilter.load(bytes.inputStream())))       // audit of 26 Oct
-            return "The downloaded list failed the phone's own checks — nothing changed."
+        // v1.17: the checked filter is let go straight away (it is ~14 MB; a low-memory TV held 4-5 copies)
+        val items = BloomFilter.load(bytes.inputStream()).let { if (FilterSanity.familyOk(it)) it.items else -1L }
+        if (items < 0) return "The downloaded list failed the phone's own checks — nothing changed."   // audit of 26 Oct
         val tmp = File(ctx.filesDir, "$FILE.tmp")
         tmp.writeBytes(bytes)
         val dst = File(ctx.filesDir, FILE)
         if (!tmp.renameTo(dst)) { tmp.copyTo(dst, overwrite = true); tmp.delete() }
         p.edit().putString(KEY_SHA, sha).putLong(KEY_LAST_CHECK, System.currentTimeMillis()).apply()
         if (isOn) load(ctx)
-        return "Family filter ready: %,d domains.".format(BloomFilter.load(dst.inputStream()).items)
+        return "Family filter ready: %,d domains.".format(items)
     }
 
-    /** Once a week while on: pick up the rebuilt list. Quiet. */
+    /** Once a week while on: pick up the rebuilt list. Quiet. v1.17: never over mobile data (~14 MB); it
+     *  waits for Wi-Fi. Switching the filter on by hand downloads at once, on any network. */
     fun autoCheck(ctx: Context) {
         val p = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         if (!p.getBoolean(KEY_ON, false)) return
         if (System.currentTimeMillis() - p.getLong(KEY_LAST_CHECK, 0L) < WEEK_MS && hasFile(ctx)) return
+        if (NetworkWatcher.onMobileData) return
         p.edit().putLong(KEY_LAST_CHECK, System.currentTimeMillis()).apply()
         Thread { try { download(ctx) } catch (_: Exception) {} }.start()
     }

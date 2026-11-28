@@ -62,6 +62,12 @@ object HealthMonitor {
         if (!GuardianVpnService.wantsProtection(ctx)) return     // user turned it off: nothing to nag about
         val p = prefs(ctx)
 
+        // v1.17: the daily list update, the weekly family list and the update notice ran only when
+        // protection started; a device that stays on for weeks never got them. Each limits itself.
+        FilterUpdater.autoCheck(ctx)
+        AppUpdater.autoCheck(ctx)
+        FamilyFilter.autoCheck(ctx)
+
         // 1. Always-on VPN was on, and now it's off.
         GuardianVpnService.liveAlwaysOn()?.let { (on, _) ->
             if (on) p.edit().putBoolean(KEY_AO_SEEN, true).apply()
@@ -80,14 +86,13 @@ object HealthMonitor {
                 "It was stopped ${killsLastDay(ctx, now)} times today to save battery. " +
                 "Tap, then set Noxa's battery option to \"No restrictions\".")
 
-        // 3. The blocklist hasn't updated for two weeks (try once more first).
+        // 3. The blocklist hasn't updated for two weeks because the phone can't reach the update source.
+        //    v1.17: said only after a real failure (it was said while the download was still running).
         val age = CheckupActivity.filterAgeDays(FilterUpdater.currentBuiltAt(ctx), now)
-        if (age > 14) {
-            FilterUpdater.autoCheck(ctx)
+        if (FilterUpdater.downloadFailing(age, FilterUpdater.lastAttempt(ctx), FilterUpdater.lastReached(ctx), now))
             notifyOnce(ctx, "stale", now,
                 "Blocklist is $age days old",
                 "Noxa couldn't download the weekly update. It keeps trying; tap to check your connection.")
-        }
 
         // 4. v1.11: once a day, quietly look for a pop-up ad app; Sunday evening, the weekly summary.
         dailyAdwareScan(ctx, now)
@@ -156,7 +161,7 @@ object HealthMonitor {
                     val id = NOTIF_BASE + 70 + (pi.packageName.hashCode() and 0x1F)
                     val open = PendingIntent.getActivity(ctx, id, Intent(ctx, AppsActivity::class.java),
                         PendingIntent.FLAG_IMMUTABLE)
-                    mgr.notify(id, Notification.Builder(ctx, NEWAPP_CHANNEL)
+                    mgr.notify(id, Notif.builder(ctx, NEWAPP_CHANNEL)
                         .setContentTitle("$name: first-day report")
                         .setContentText(text).setStyle(Notification.BigTextStyle().bigText(text))
                         .setSmallIcon(android.R.drawable.ic_lock_lock)
@@ -202,7 +207,7 @@ object HealthMonitor {
                 NotificationChannel(WEEKLY_CHANNEL, "Weekly summary", NotificationManager.IMPORTANCE_LOW))
             val open = PendingIntent.getActivity(ctx, NOTIF_BASE + 60, Intent(ctx, MainActivity::class.java),
                 PendingIntent.FLAG_IMMUTABLE)
-            mgr.notify(NOTIF_BASE + 60, Notification.Builder(ctx, WEEKLY_CHANNEL)
+            mgr.notify(NOTIF_BASE + 60, Notif.builder(ctx, WEEKLY_CHANNEL)
                 .setContentTitle("Your week with Noxa")
                 .setContentText(text).setStyle(Notification.BigTextStyle().bigText(text))
                 .setSmallIcon(android.R.drawable.ic_lock_lock)
@@ -235,7 +240,7 @@ object HealthMonitor {
                     NotificationChannel(CHANNEL_ID, "Security alerts", NotificationManager.IMPORTANCE_HIGH))
                 val open = PendingIntent.getActivity(ctx, NOTIF_BASE + 61, Intent(ctx, AdwareActivity::class.java),
                     PendingIntent.FLAG_IMMUTABLE)
-                mgr.notify(NOTIF_BASE + 61, Notification.Builder(ctx, CHANNEL_ID)
+                mgr.notify(NOTIF_BASE + 61, Notif.builder(ctx, CHANNEL_ID)
                     .setContentTitle("Possible pop-up ad app found")
                     .setContentText(text).setStyle(Notification.BigTextStyle().bigText(text))
                     .setSmallIcon(android.R.drawable.stat_sys_warning)
@@ -258,7 +263,7 @@ object HealthMonitor {
                 NotificationChannel(CHANNEL_ID, "Security alerts", NotificationManager.IMPORTANCE_HIGH))
             val open = PendingIntent.getActivity(ctx, NOTIF_BASE + id.hashCode() % 50,
                 Intent(ctx, CheckupActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
-            mgr.notify(NOTIF_BASE + (id.hashCode() and 0x3F), Notification.Builder(ctx, CHANNEL_ID)
+            mgr.notify(NOTIF_BASE + (id.hashCode() and 0x3F), Notif.builder(ctx, CHANNEL_ID)
                 .setContentTitle(title).setContentText(text)
                 .setStyle(Notification.BigTextStyle().bigText(text))
                 .setSmallIcon(android.R.drawable.stat_sys_warning)

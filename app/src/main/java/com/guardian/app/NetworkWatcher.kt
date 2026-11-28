@@ -118,6 +118,9 @@ object NetworkWatcher {
         if (!p.getBoolean(KEY_AUTO, true) || cfg.isBlank()) return     // no tunnel set up, or switched off
         if (TunnelHandover.guardStaysOff(ParentLock.isOn(ctx), Bedtime.isOn(ctx))) return   // v1.16.3: a child's device keeps Noxa's own filter
         if (TunnelController.isUp) return                             // already tunnelling (maybe by hand)
+        // v1.17: the user switched Noxa off - the guard doesn't switch a tunnel on behind their back
+        // (the main screen then said "Protected" for a Noxa that was off)
+        if (!GuardianVpnService.wantsProtection(ctx)) return
         if (VpnService.prepare(ctx) != null) return                   // permission needs the app
         Thread {
             try {
@@ -160,7 +163,7 @@ object NetworkWatcher {
                 NotificationChannel(CHANNEL_ID, "Help & tips", NotificationManager.IMPORTANCE_DEFAULT))
             val open = PendingIntent.getActivity(ctx, NOTIF_ID, Intent(ctx, TunnelActivity::class.java),
                 PendingIntent.FLAG_IMMUTABLE)
-            mgr.notify(NOTIF_ID, Notification.Builder(ctx, CHANNEL_ID)
+            mgr.notify(NOTIF_ID, Notif.builder(ctx, CHANNEL_ID)
                 .setContentTitle(title).setContentText(text)
                 .setStyle(Notification.BigTextStyle().bigText(text))
                 .setSmallIcon(android.R.drawable.ic_lock_lock)

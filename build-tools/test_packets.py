@@ -117,6 +117,8 @@ def parse_query(p):
         if ln & 0xC0:
             return None
         pos += 1
+        if b"." in p[pos:pos + ln]:        # v1.17: a dot inside a label is not a name (cache-key clash)
+            return None
         labels.append(p[pos:pos + ln].decode('ascii'))
         pos += ln
     qtype = u16(p, pos)
@@ -282,6 +284,8 @@ def skip_questions(p):
 def cache_ttl_seconds(r):
     if len(r) < 12 or r[2] & 0x02:
         return None
+    if u16(r, 4) == 0:                     # v1.17: a reply without a question is never cached
+        return None
     if (r[3] & 0x0F) not in (0, 3):
         return None
     an = u16(r, 6)
@@ -429,6 +433,13 @@ def main():
     check("SERVFAIL -> not cached", cache_ttl_seconds(simple_reply(flags_lo=0x82, records=(60,))) is None)
     check("truncated (TC) -> not cached", cache_ttl_seconds(simple_reply(flags_hi=0x83, records=(60,))) is None)
     check("NXDOMAIN cached 60s", cache_ttl_seconds(simple_reply(flags_lo=0x83)) == 60)
+    no_q = bytes([0xAB, 0xCD, 0x81, 0x83, 0, 0, 0, 0, 0, 0, 0, 0])
+    check("NXDOMAIN without a question -> not cached", cache_ttl_seconds(no_q) is None)
+    dotted = bytearray(ipv4_query("example.com", TYPE_A, dns_id=0x1234))
+    lab = dotted.index(b"example")             # one label "example.com": length 11, the dot inside it
+    dotted[lab - 1:lab + 7] = bytes([11]) + b"example"
+    dotted[lab + 7:lab + 12] = b".com\x00"
+    check("a dot inside one label is refused", parse_query(bytes(dotted)) is None)
     check("EDNS OPT ignored for TTL", cache_ttl_seconds(simple_reply(records=(200,), opt=True)) == 200)
     check("EDNS OPT has no TTL offset", len(ttl_offsets(simple_reply(records=(200,), opt=True))) == 1)
     check("truncated record -> not cached", cache_ttl_seconds(simple_reply(records=(60,))[:-3]) is None)

@@ -103,7 +103,7 @@ object Stalkerware {
                 "uninstalling it or asking someone you trust for help."
             val open = PendingIntent.getActivity(ctx, NOTIF_BASE, Intent(ctx, AppsActivity::class.java),
                 PendingIntent.FLAG_IMMUTABLE)
-            val n = Notification.Builder(ctx, CHANNEL_ID)
+            val n = Notif.builder(ctx, CHANNEL_ID)
                 .setContentTitle(if (isBrowser || unknown) "Spyware server reached (blocked)" else "⚠ Possible spyware on this phone")
                 .setContentText(body)
                 .setStyle(Notification.BigTextStyle().bigText(body))

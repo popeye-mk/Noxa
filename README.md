@@ -6,7 +6,7 @@ Noxa is a free, open, dead-simple Android app that blocks ads, trackers, and mal
 
 > Built for the people, and given back to them.
 
-**Current version: 1.15.1** · Android 7.0 – 17 (phones, tablets, Android TV) · blocklist rebuilt every week · see [everything Noxa does](docs/NOXA-OVERVIEW.md)
+**Current version: 1.17** · Android 7.0 – 17 (phones, tablets, Android TV) · blocklist rebuilt every week · see [everything Noxa does](docs/NOXA-OVERVIEW.md)
 
 ---
 
@@ -55,7 +55,7 @@ Something not working? See [Troubleshooting](#troubleshooting) or the
 - **Backup & restore** — save your allowed/blocked sites and app settings to a file, restore them on a new phone.
 - **Bedtime** (optional) — quiet hours per device ("21:00 to 07:00"): every app, or the ones a parent chooses, get no internet in that window. Calls and texts keep working. Shown as "Bedtime" in the live feed; changing it asks the parent PIN.
 - **Safe search** (optional) — Google, YouTube, Bing, DuckDuckGo and Yandex forced into safe / restricted mode on the device, the way family DNS services do it (a CNAME to each site's own safe-mode address). Every browser and app that uses the device's DNS; nothing is blocked outright.
-- **Family filter** (optional) — adult, gambling and dating sites blocked on the device: a second list of about 5 million domains (UT1 plus HaGeZi NSFW, OISD NSFW and HaGeZi Gambling), rebuilt weekly, downloaded only when a parent switches it on (about 14 MB), verified by SHA-256. Education sites are left alone; your Allowed sites win.
+- **Family filter** (optional) — adult, gambling and dating sites, plus proxies and VPN services that get around the filter, blocked on the device: a second list of about 5 million domains (UT1 plus HaGeZi NSFW, OISD NSFW and HaGeZi Gambling), rebuilt weekly, downloaded when a parent switches it on (about 14 MB) and refreshed weekly on Wi-Fi only, verified by SHA-256. Education sites are left alone; your Allowed sites win.
 - **Parent lock** (optional) — a PIN on a child's phone, tablet or the TV: turning protection off, pausing it, letting an app bypass Noxa, allowing a blocked site or changing the home-server settings asks for it; the tile, widget and notification can't switch it off. Blocking more never needs the PIN. Honest limit: Android lets anyone uninstall an app — a home server notices the silence.
 - **A Linux PC in the same picture** — `pc/noxa-pc.sh` makes a Linux PC report to the same home server (updates, firewall, DNS) and switches Quad9, the firewall and automatic security updates on. See [docs/HOME-SERVER.md](docs/HOME-SERVER.md).
 - **Report to my home server** (optional, off by default) — a family with several phones, tablets and a TV gets one place in their own house that shows every device: protection on or off, blocked counts by category, and whether an app reached a scam or spyware server. Once an hour, only on your home Wi-Fi, only to a private address you typed (or found on the Wi-Fi with one tap while the home server's door is open); never the sites you visit (Noxa doesn't keep them). Format and a 30-line example server: [docs/HOME-SERVER.md](docs/HOME-SERVER.md). The report is plain JSON, so Home Assistant or any dashboard can receive it, and a server can send rules back that Noxa applies on the device. Noxa still runs no servers of its own.

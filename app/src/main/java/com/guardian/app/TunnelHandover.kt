@@ -52,6 +52,12 @@ object TunnelHandover {
         p.edit().putBoolean(KEY_PENDING, false).apply()
         if (!bringBack(p.getBoolean(KEY_WANTED, true), familyDevice(ctx))) return false
         GuardianVpnService.setWantsProtection(ctx, true)             // at once: the watchdog heals a start that fails
+        // v1.17: another VPN app now holds Android's VPN permission (it took the tunnel's place). Starting Noxa
+        // can't take it back without the user; the watchdog's "protection stopped" alert says so instead.
+        if (android.net.VpnService.prepare(ctx) != null) {
+            try { WatchdogReceiver.schedule(ctx) } catch (_: Exception) {}
+            return false
+        }
         val svc = Intent(ctx, GuardianVpnService::class.java).setAction(GuardianVpnService.ACTION_START)
         try {
             if (Build.VERSION.SDK_INT >= 26) ctx.startForegroundService(svc) else ctx.startService(svc)
@@ -67,8 +73,9 @@ object TunnelHandover {
         prefs(ctx).edit().putBoolean(KEY_PENDING, false).apply()
     }
 
-    /** A fresh app process (restart of the phone, or Android killed Noxa): the tunnel lived in the old
-     *  process and is gone. Protection is wanted again; the watchdog (run at once after a boot) starts it. */
+    /** A fresh app process (restart of the phone, Android killed Noxa, an update): the tunnel lived in the old
+     *  process and is gone. Protection is wanted again. v1.17: started a few seconds later instead of at the
+     *  next 15-minute watchdog tick (which could be half an hour away). */
     fun afterProcessStart(ctx: Context) {
         try {
             val p = prefs(ctx)
@@ -77,6 +84,7 @@ object TunnelHandover {
             if (!bringBack(p.getBoolean(KEY_WANTED, true), familyDevice(ctx))) return
             GuardianVpnService.setWantsProtection(ctx, true)
             WatchdogReceiver.schedule(ctx)
+            WatchdogReceiver.scheduleResume(ctx, 3000)
         } catch (e: Exception) { Log.w(TAG, "handover after restart: $e") }
     }
 }

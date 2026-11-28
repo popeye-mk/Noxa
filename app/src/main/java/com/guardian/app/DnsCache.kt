@@ -58,6 +58,7 @@ class DnsCache(private val capacity: Int = 1000) {
          *  (truncated, server failure, zero TTL, malformed). */
         fun cacheTtlSeconds(reply: ByteArray): Long? {
             if (reply.size < 12) return null
+            if (u16(reply, 4) == 0) return null                          // v1.17: no question = never cached
             if (reply[2].toInt() and 0x02 != 0) return null              // TC: truncated
             val rcode = reply[3].toInt() and 0x0F
             if (rcode != 0 && rcode != 3) return null                    // only NOERROR / NXDOMAIN
