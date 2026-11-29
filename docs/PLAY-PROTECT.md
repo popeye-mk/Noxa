@@ -111,6 +111,29 @@ replaced; the question is only what Play Protect says about it now.
 - "Looks safe" → the newer release files themselves are judged. Then the
   one-tap update is the first thing to take out (see the table in step 2).
 
+## Step 1c: the name test (prepared 29 November)
+
+Step 1b gave nothing (Android refused the old file before Play Protect
+spoke). The test build differs from the real app in four things at once:
+package name, signing key, debug build, and the one-tap updater that only
+runs in a release-signed copy. This step changes **one**: the name.
+
+The release workflow has an option "name test". It builds `main` exactly
+like a release, signed with the release key, but under the package name
+`io.github.popeye_mk.noxa`, and puts the file on a pre-release called
+`name-test` (a pre-release is never offered to installed copies as an
+update). It installs next to the real Noxa.
+
+- Play Protect says "looks safe" (or says nothing) → the name
+  `com.guardian.app` is what carries the warning. The fix is the new name.
+- "Harmful app blocked" → the warning follows the release key, or something
+  only a release-signed copy does. Then: a new name and a new key together,
+  and the one-tap update comes out.
+
+Watch it for a day: the first warning for the real app also came again about
+half a day after install. Uninstall the name-test copy afterwards; it gets no
+updates.
+
 ## The plan
 
 One step at a time; each answers one question.

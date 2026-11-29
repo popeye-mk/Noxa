@@ -14,18 +14,23 @@ val keystoreProps = Properties().apply {
     if (f.exists()) load(FileInputStream(f))
 }
 
+// Play Protect name test (docs/PLAY-PROTECT.md, step 1c): the same app under another package name, to learn
+// whether the "harmful app" warning sticks to the name com.guardian.app. Set ONLY by the release workflow's
+// "name test" run (-PnoxaNameTestId=...). Every normal build and every release keeps com.guardian.app.
+val nameTestId: String? = providers.gradleProperty("noxaNameTestId").orNull?.takeIf { it.isNotBlank() }
+
 android {
     namespace = "com.guardian.app"
     compileSdk = 36        // build against the current platform
 
     defaultConfig {
-        applicationId = "com.guardian.app"
+        applicationId = nameTestId ?: "com.guardian.app"
         minSdk = 24            // Android 7.0 — covers ~99% of devices
         // Android 16 rules (v1.15): edge-to-edge (EdgeToEdge.kt), predictive back (no screen
         // overrides back), same-app intents unaffected by the stricter intent matching.
         targetSdk = 36
         versionCode = 38
-        versionName = "1.17.1"
+        versionName = "1.17.1" + (if (nameTestId != null) "-nametest" else "")
     }
 
     signingConfigs {
