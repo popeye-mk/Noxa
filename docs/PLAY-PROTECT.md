@@ -207,10 +207,7 @@ So:
 - Today's code is flagged only while it asks for **both** `REQUEST_INSTALL_PACKAGES`
   (the one-tap update) and `QUERY_ALL_PACKAGES` (see all apps). Take either
   away and the warning is gone.
-- 1.14.6 had both and passes; the real 1.15.1 is flagged. Between them the
-  app moved to Android 16 rules (`targetSdk` 34 → 36) and a newer WireGuard
-  library. One of those, on top of the two permissions, tips the verdict.
-  Which one was not tested further; it does not change the fix.
+- 1.14.6 had both permissions and passes (see the second round for 1.15.1).
 
 ## The fix (1.17.2)
 
@@ -223,10 +220,39 @@ file swap") closed.
 "See all apps" stays: the spy-app watch, the pop-up-ad check and naming
 apps in the statistics need it.
 
-Second round, to confirm before releasing: `noxa-PP-fix1172.apk` (the 1.17.2
-code as a release-type test build) must come out clean, and
-`noxa-PP-v1151.apk` (1.15.1 as the same kind of build) is the control that
-should still be flagged.
+**Second round (29 November):**
+
+| File | Expected | Play Protect |
+|---|---|---|
+| `noxa-PP-fix1172.apk`: the 1.17.2 code as a release-type test build | clean | **"This app looks safe"** |
+| `noxa-PP-v1151.apk`: 1.15.1 as the same kind of build (both permissions) | flagged | "This app looks safe" |
+
+The fix holds: the 1.17.2 code is judged safe.
+
+The control did not come out as predicted, and that says something too.
+1.15.1 under a test name and the TEST key is safe, while the real 1.15.1
+release file (same code, `com.guardian.app`, release key) was flagged the same
+day. So two things are at work:
+
+1. **What is in the file.** Code from 1.16 on, together with both
+   permissions, is flagged under any name and any key. 1.17.2 fixes this.
+2. **The real app's record.** Old files of the real app are flagged now
+   although their content alone is not. Most likely a file inherits the
+   verdict of the app it belongs to (same package name and key), and the app
+   has been "harmful" since 1.16.
+
+Whether (2) clears once a clean version is out can only be seen with the real
+thing: the 1.17.2 release under `com.guardian.app` and the release key.
+
+- 1.17.2 installs without a warning → solved.
+- Still flagged → the record sticks to the real identity for now. Then, in
+  this order: wait some days and try again (the record may follow the newest
+  file); the "name test" option of the release workflow with the 1.17.2 code
+  (new name, release key) to see whether a new name alone is enough; a new
+  appeal with these results.
+
+The temporary workflow `pp-bisect.yml` was removed after this round (it is in
+the history: commit "1.17.2: remove the 'install packages' permission").
 
 ## The plan (as written before the cause was found)
 
