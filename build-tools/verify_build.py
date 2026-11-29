@@ -214,6 +214,13 @@ if os.path.isfile(SHIPPED):
     # source that silently failed still shows. A shipped list from before Nov 2026 has only unique_domains.
     old = shipped.get("listed_domains") or shipped.get("unique_domains", 0)
     new = manifest.get("listed_domains") or n
+    # A UT1 category taken out of the main list ON PURPOSE (28 Nov 2026: "redirector", ~110,000 proxy/VPN
+    # names, moved to the family filter) is not a broken source: compare without it.
+    dropped = sorted(set(shipped.get("protection_categories", {})) - set(manifest.get("protection_categories", {})))
+    if old and dropped:
+        less = sum(int(shipped["protection_categories"][c] or 0) for c in dropped)
+        print(f"  (categories left out on purpose: {', '.join(dropped)}; compared without their {less:,} names)")
+        old = max(1, old - less)
     if old:
         ratio = new / old
         check(f"size sane vs shipped ({old:,} -> {new:,} listed)", 1 - MAX_DROP <= ratio <= MAX_GROWTH, f"ratio {ratio:.3f}")
