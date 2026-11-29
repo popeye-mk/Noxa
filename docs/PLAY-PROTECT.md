@@ -1,5 +1,10 @@
 # Play Protect says "Harmful app blocked": what is known and the plan
 
+> **Solved in 1.17.2 (29 November 2026).** Play Protect blocked Noxa while it
+> asked for both "install packages" (the one-tap update) and "see all apps".
+> 1.17.2 dropped the first; the real release now installs as "This app looks
+> safe". The rest of this page is the record of how that was found.
+
 *Written 29 November 2026, for Noxa 1.17.*
 
 ## What happens
@@ -250,6 +255,18 @@ thing: the 1.17.2 release under `com.guardian.app` and the release key.
   file); the "name test" option of the release workflow with the 1.17.2 code
   (new name, release key) to see whether a new name alone is enough; a new
   appeal with these results.
+
+**Result, 29 November, 10:19:** the real 1.17.2 release (`com.guardian.app`,
+release key), installed over 1.17.1 on the owner's phone: **"This app looks
+safe"**. The app's record did not stick; the content was the whole problem.
+
+Still to watch: the earlier warnings also came back by themselves about half
+a day after install. If none comes for 1.17.2 within a day or two, this is
+closed.
+
+For later releases: asking for `REQUEST_INSTALL_PACKAGES` together with
+`QUERY_ALL_PACKAGES` is what Play Protect blocked. Don't bring the first one
+back.
 
 The temporary workflow `pp-bisect.yml` was removed after this round (it is in
 the history: commit "1.17.2: remove the 'install packages' permission").
