@@ -1,6 +1,6 @@
 # Noxa: everything it is today
 
-*Version 1.17 (versionCode 37) · blocklist built 23 November 2026*
+*Version 1.17 (versionCode 37) · blocklist built 29 November 2026*
 
 Noxa is a free, open-source (AGPL-3.0) privacy and security blocker for
 Android phones, tablets and Android TV (Android 7.0 to 17). It runs
@@ -32,35 +32,35 @@ there is something to do.
 
 | List | Size | Used |
 |---|---|---|
-| **Main blocklist** (ads, trackers, malware, phishing, scams) | **1,217,756 domains** | always |
-| Dangerous-site list (to explain *why* something was blocked) | 743,202 | for warnings |
+| **Main blocklist** (ads, trackers, malware, phishing, scams) | **1,015,662 domains** | always |
+| Dangerous-site list (to explain *why* something was blocked) | 637,377 | for warnings |
 | Spyware (stalkerware) servers | 525 | always, with an alert |
-| Risky web endings (`.top`, `.xyz`, …) | 127 endings | only with *Strict scam protection* |
-| **Family filter** (adult, gambling, dating) | **5,133,088** | only when switched on |
+| Risky web endings (`.top`, `.xyz`, …) | 128 endings | only with *Strict scam protection* |
+| **Family filter** (adult, gambling, dating, filter bypass) | **5,284,918** | only when switched on |
 
-The main list merges 14 public lists, 2,121,561 entries in total before
+The main list merges 14 public lists, 1,918,511 entries in total before
 removing duplicates. Nothing is stored twice: a name under an already listed
-domain is left out (110,069 of them) and stays blocked through its parent.
+domain is left out (103,861 of them) and stays blocked through its parent.
 
 | Source | Domains |
 |---|---|
-| HaGeZi Threat Intelligence (medium) | 373,012 |
-| HaGeZi Pro | 236,199 |
-| OISD | 220,866 |
-| AdGuard DNS | 193,322 |
-| Phishing Army | 146,203 |
-| MetaMask crypto-scam list (fake wallets, fake NFT/DeFi sites) | 120,753 |
-| StevenBlack | 76,105 |
-| EasyList | 48,482 |
-| EasyPrivacy | 47,532 |
-| abuse.ch ThreatFox (servers malware phones home to) | 27,842 |
+| HaGeZi Threat Intelligence (medium) | 271,475 |
+| HaGeZi Pro | 238,591 |
+| OISD | 219,317 |
+| AdGuard DNS | 195,349 |
+| Phishing Army | 146,810 |
+| MetaMask crypto-scam list (fake wallets, fake NFT/DeFi sites) | 120,431 |
+| StevenBlack | 81,684 |
+| EasyList | 50,144 |
+| EasyPrivacy | 47,427 |
+| abuse.ch ThreatFox (servers malware phones home to) | 26,353 |
 | Dandelion Sprout Anti-Malware | 11,508 |
-| HaGeZi DNS-over-HTTPS bypass | 3,552 |
-| abuse.ch URLhaus (malware being spread right now) | 621 |
+| HaGeZi DNS-over-HTTPS bypass | 3,575 |
+| abuse.ch URLhaus (malware being spread right now) | 609 |
 | NoCoin (crypto mining) | 312 |
 
-The family filter is UT1's adult, gambling and dating categories plus HaGeZi
-NSFW, OISD NSFW and HaGeZi Gambling (434,103 sites UT1 misses).
+The family filter is UT1's adult, gambling, dating and proxy/VPN categories
+plus HaGeZi NSFW, OISD NSFW and HaGeZi Gambling (476,128 sites UT1 misses).
 
 On top of these sits the UT1 base list. A blocked domain also blocks all of
 its subdomains.
@@ -172,7 +172,7 @@ again itself and keeps the old one if anything looks wrong.
 | **Parent lock** | A PIN before protection can be switched off, paused or weakened. |
 | **Bedtime** | Quiet hours: every app, or chosen apps, go offline. Calls and texts keep working. |
 | **Safe search** | Google, YouTube, Bing, DuckDuckGo and Yandex are forced into safe mode. |
-| **Family filter** | Adult, gambling and dating sites blocked (about 5.1 million domains). Also holds with "Hide my IP" on (adult sites, through AdGuard Family DNS). |
+| **Family filter** | Adult, gambling and dating sites, and proxies/VPNs that get around it, blocked (about 5.3 million domains). Also holds with "Hide my IP" on (adult sites, through AdGuard Family DNS). |
 | **Report to my home server** | One screen at home for every device: protection on/off, counts, warnings. **Never the sites visited.** |
 
 The home server only works on your own Wi-Fi with a private address. Since

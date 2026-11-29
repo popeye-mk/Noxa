@@ -28,7 +28,7 @@ Something not working? See [Troubleshooting](#troubleshooting) or the
 
 ## What it does
 
-- **System-wide blocking** — a local `VpnService` DNS sinkhole checks every app's lookups against a compiled filter that blocks **~1.2 million domains**, merged from **14 public lists** plus the UT1 base ([full list below](#the-full-blocklist)). Blocked domains never connect. Ad-block test: **97%**.
+- **System-wide blocking** — a local `VpnService` DNS sinkhole checks every app's lookups against a compiled filter that blocks **~1 million domains**, merged from **14 public lists** plus the UT1 base ([full list below](#the-full-blocklist)). Blocked domains never connect. Ad-block test: **97%**.
 - **Per-app control + plain-language stats** — see *which company* each app is tracking you for ("Google · Advertising", "Xiaomi · Analytics"), and block any app entirely with one switch.
 - **CNAME uncloaking** — catches trackers disguised as first-party subdomains that plain domain-lists miss.
 - **IPv6-proof** — DNS is captured over IPv4 *and* IPv6, so lookups can't slip around the filter on modern networks.
@@ -69,38 +69,38 @@ Default experience is **one on/off switch**. Everything advanced lives one tap d
 
 ## The full blocklist
 
-Built **23 November 2026** (rebuilt every Monday; numbers change a little each week). Each entry also blocks all of its subdomains.
+Built **29 November 2026** (rebuilt every Monday; numbers change a little each week). Each entry also blocks all of its subdomains.
 
 | Source | What it adds | Domains |
 |---|---|---|
 | [UT1](https://dsi.ut-capitole.fr/blacklists/) (Université Toulouse) | the base: ads, malware, phishing, crypto-mining, stalkerware, DoH bypass… | base list |
-| [HaGeZi Threat Intelligence (medium)](https://github.com/hagezi/dns-blocklists) | malware, phishing, scams, command-and-control | 373,012 |
-| [HaGeZi Pro](https://github.com/hagezi/dns-blocklists) | ads, tracking, analytics, telemetry | 236,199 |
-| [OISD Big](https://oisd.nl) | ads, trackers, malware | 220,866 |
-| [AdGuard DNS filter](https://github.com/AdguardTeam/HostlistsRegistry) | ads, trackers | 193,322 |
-| [Phishing Army (extended)](https://phishing.army) | phishing | 146,203 |
-| [MetaMask eth-phishing-detect](https://github.com/MetaMask/eth-phishing-detect) | crypto scams, fake wallets, wallet drainers | 120,753 |
-| [StevenBlack hosts](https://github.com/StevenBlack/hosts) | ads, malware | 76,105 |
-| [EasyList](https://easylist.to) | ads | 48,482 |
-| [EasyPrivacy](https://easylist.to) | trackers | 47,532 |
-| [abuse.ch ThreatFox](https://threatfox.abuse.ch) | servers malware phones home to (free key) | 27,842 |
+| [HaGeZi Threat Intelligence (medium)](https://github.com/hagezi/dns-blocklists) | malware, phishing, scams, command-and-control | 271,475 |
+| [HaGeZi Pro](https://github.com/hagezi/dns-blocklists) | ads, tracking, analytics, telemetry | 238,591 |
+| [OISD Big](https://oisd.nl) | ads, trackers, malware | 219,317 |
+| [AdGuard DNS filter](https://github.com/AdguardTeam/HostlistsRegistry) | ads, trackers | 195,349 |
+| [Phishing Army (extended)](https://phishing.army) | phishing | 146,810 |
+| [MetaMask eth-phishing-detect](https://github.com/MetaMask/eth-phishing-detect) | crypto scams, fake wallets, wallet drainers | 120,431 |
+| [StevenBlack hosts](https://github.com/StevenBlack/hosts) | ads, malware | 81,684 |
+| [EasyList](https://easylist.to) | ads | 50,144 |
+| [EasyPrivacy](https://easylist.to) | trackers | 47,427 |
+| [abuse.ch ThreatFox](https://threatfox.abuse.ch) | servers malware phones home to (free key) | 26,353 |
 | [Dandelion Sprout Anti-Malware](https://github.com/DandelionSprout/adfilt) | malware | 11,508 |
-| [HaGeZi DoH/VPN bypass](https://github.com/hagezi/dns-blocklists) | browsers' own DNS that would skip the filter | 3,552 |
-| [abuse.ch URLhaus](https://urlhaus.abuse.ch) | sites spreading malware *right now* (free key) | 621 |
+| [HaGeZi DoH/VPN bypass](https://github.com/hagezi/dns-blocklists) | browsers' own DNS that would skip the filter | 3,575 |
+| [abuse.ch URLhaus](https://urlhaus.abuse.ch) | sites spreading malware *right now* (free key) | 609 |
 | [NoCoin](https://github.com/hoshsadiq/adblock-nocoin-list) | crypto mining in the browser | 312 |
 
-**Total: 1,217,756 different domains blocked** (2,121,561 entries before removing duplicates). Nothing is stored twice: 110,069 of them sit under a domain that is already listed, so the filter holds 1,107,687 entries and still blocks every one.
+**Total: 1,015,662 different domains blocked** (1,918,511 entries before removing duplicates). Nothing is stored twice: 103,861 of them sit under a domain that is already listed, so the filter holds 911,801 entries and still blocks every one. Since 29 November the list leaves out ordinary sites a 28 November audit found blocked (see [docs/AUDIT-2026-11-28.md](docs/AUDIT-2026-11-28.md)), and UT1's proxy/VPN category moved to the family filter.
 
 Shipped next to it:
 
 | List | Size | Used |
 |---|---|---|
-| Dangerous-site list (scam / phishing / malware, for the warning) | 743,202 | always |
+| Dangerous-site list (scam / phishing / malware, for the warning) | 637,377 | always |
 | Spyware (stalkerware) servers | 525 | always, with an alert |
-| Risky web endings (`.top`, `.xyz`, …) | 127 endings | only with *Strict scam protection* |
-| Family filter (adult, gambling, dating) | 5,133,088 | only when a parent switches it on |
+| Risky web endings (`.top`, `.xyz`, …) | 128 endings | only with *Strict scam protection* |
+| Family filter (adult, gambling, dating, filter bypass) | 5,284,918 | only when a parent switches it on |
 
-The family filter is its own download: UT1's adult, gambling and dating categories (4,697,706) plus [HaGeZi NSFW](https://github.com/hagezi/dns-blocklists), [OISD NSFW](https://oisd.nl) and [HaGeZi Gambling](https://github.com/hagezi/dns-blocklists), which add 434,103 sites UT1 misses.
+The family filter is its own download: UT1's adult, gambling, dating and proxy/VPN ("redirector") categories (4,807,408) plus [HaGeZi NSFW](https://github.com/hagezi/dns-blocklists), [OISD NSFW](https://oisd.nl) and [HaGeZi Gambling](https://github.com/hagezi/dns-blocklists), which add 476,128 sites UT1 misses.
 
 ---
 
