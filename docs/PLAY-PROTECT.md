@@ -1,0 +1,121 @@
+# Play Protect says "Harmful app blocked": what is known and the plan
+
+*Written 29 November 2026, for Noxa 1.17.*
+
+## What happens
+
+- When a Noxa APK from GitHub is installed, Google Play Protect shows
+  **"Harmful app blocked. This app may be harmful."** with an *Install anyway*
+  link. Seen on 1.16.1, 1.16.2, 1.16.3 and 1.17.
+- About 12 hours after install, a notification says the app is harmful and
+  offers to uninstall it. Seen on 23 and 24 November.
+- A manual Play Protect scan (Play Store → profile → Play Protect → Scan)
+  right after reports **no harmful apps**.
+- VirusTotal: **0 detections** for the 1.16.3 file (24 November).
+- The phone maker's own scanner (Xiaomi) passes it.
+- Older versions installed without this warning (which was the last clean
+  one is not recorded; see step 1).
+
+## What it is and is not
+
+It is not a malware detection: nothing recognises the file as known malware,
+Google's own engine on VirusTotal included. The wording ("may be harmful",
+with *Install anyway*) is Play Protect's warning for an app from outside the
+Play Store that its automatic checks distrust. Google does not say which
+check fired, and the appeal form promises no answer.
+
+The files are what they should be: each release is built by GitHub from the
+public code and signed with the Noxa release key (checked after every
+release: signature, version, checksum).
+
+## Why it probably fires
+
+Google gives no reason, so this is a ranked list of suspects, not a finding.
+
+| # | Suspect | In Noxa since | Why a checker dislikes it |
+|---|---|---|---|
+| 1 | Device checks: is USB debugging on, added certificates, Private DNS, proxy | 1.16 (19 Nov) | Banking trojans read the same settings to see if they are being analysed |
+| 2 | "Catch apps that use their own DNS": routes for 8.8.8.8, 1.1.1.1 and other public DNS addresses into Noxa's VPN | 1.16 (19 Nov) | Looks like DNS hijacking |
+| 3 | One-tap update: the app downloads an APK and opens the installer (`REQUEST_INSTALL_PACKAGES`) | 1.14 (17 Oct) | The classic "installs other apps" pattern |
+| 4 | Reads the list of all installed apps and their permissions (`QUERY_ALL_PACKAGES`; pop-up ad and spy-app checks) | 1.11 (3 Oct) | Looks like collecting an inventory; with the home report on, app names leave the phone |
+| 5 | Package name `com.guardian.app` | always | Close to The Guardian newspaper's `com.guardian`; an impersonation check could match |
+| 6 | Six releases in ten days | 19–29 Nov | Every release is a file Google has never seen, from a developer without history |
+| 7 | Stays alive: boot start, 15-minute alarm, battery exemption; a VPN that rewrites DNS | early versions | Each is normal for a blocker; together they add to the score |
+| 8 | A list of 525 spyware server names inside the APK | early versions | Could be mistaken for the spyware itself |
+
+Suspects 1 and 2 arrived in 1.16, the first version known to be flagged.
+That makes them the first to test. Suspects 3 and 4 were already in versions
+that installed cleanly, so alone they did not trigger it.
+
+## Done so far
+
+- 24 Nov: appeal sent to Google through the Play Protect appeals form, with
+  the package name, file checksum, signing certificate, source link and the
+  reason for each permission. No reply is expected; the only sign would be
+  the warnings stopping. They have not stopped as of 1.17.
+- 24 Nov: "Catch apps that use their own DNS" switched off on the owner's
+  phone as a test. The install warning still came for 1.17 (the code is in
+  the app whether the switch is on or off, so this does not clear suspect 2).
+
+## The plan
+
+One step at a time; each answers one question.
+
+**Step 1. Is it the code, or Noxa's identity? (no new build needed)**
+Install the test build that already exists:
+`https://github.com/popeye-mk/Noxa/raw/test-apk/noxa-TEST.apk`
+It is the same 1.17 code under another package name (`com.guardian.app.test`)
+and another key, and installs next to the real app.
+
+- Play Protect warns about it too → the code or permissions trigger it. Go
+  to step 2.
+- No warning → the trigger is tied to the identity: the package name
+  (suspect 5) or the release key's reputation (suspect 6). Go to step 3.
+
+Also useful if they are still at hand: which old version was the last to
+install without the warning.
+
+**Step 2. Which part of the code?**
+Test builds, each with one suspect removed, installed one after another
+(test builds don't use up release versions):
+
+1. without the 1.16 device checks (suspect 1) and the public-DNS routes
+   (suspect 2);
+2. if still flagged: without the one-tap update and its permission
+   (suspect 3);
+3. if still flagged: without the installed-apps scans (suspect 4).
+
+The first build that installs cleanly names the trigger. The fix then goes
+into the real app:
+
+| Trigger | Fix | Cost |
+|---|---|---|
+| Device checks | Remove them from the check-up, or move them behind a switch that is off by default | The check-up loses four rows |
+| Public-DNS routes | Remove the feature | Apps with their own DNS are not caught |
+| One-tap update | The update notice opens the release page in the browser instead | Updating takes two more taps; also closes the "update file swap" item from the audit |
+| Installed-apps scans | Narrow what is read; keep app names for the statistics | Pop-up ad and spy-app checks get weaker |
+
+**Step 3. If it is the identity**
+
+- Package name: change it (for example to one under `io.github.popeye_mk`).
+  Android treats that as a different app: every user installs it fresh and
+  restores a backup. **F-Droid's review uses the package name, so this must
+  be decided before F-Droid accepts the app.**
+- Key reputation: nothing to change; it improves as files age and installs
+  accumulate. Fewer releases help.
+
+**Meanwhile**
+
+- No release unless something is broken. Each new file starts from zero.
+- Tell users plainly (README, release notes): Android may show a Play
+  Protect warning because Noxa is installed from outside the Play Store;
+  the file can be checked against the published checksum.
+- F-Droid, when accepted, builds and signs Noxa itself. Play Protect still
+  scans apps installed from F-Droid, so this alone is not a fix.
+
+## What will not be done
+
+- Hiding or disguising behaviour to get past the check. If a feature is the
+  trigger, it is removed or made optional in the open.
+- Removing the VPN, the boot start or the app names in the statistics: they
+  are what Noxa is.
