@@ -134,6 +134,29 @@ Watch it for a day: the first warning for the real app also came again about
 half a day after install. Uninstall the name-test copy afterwards; it gets no
 updates.
 
+**Result (29 November):** "Harmful app blocked" for the name-test file too,
+on the first tap, for a package name Google had never seen. So the name
+`com.guardian.app` is **not** what carries the warning, and a new name alone
+fixes nothing.
+
+Flagged and safe files now differ in two things only: the signing key, and
+that the safe one is a debug build.
+
+## Step 1d: the key test
+
+The same code as a release-type build (not a debug build), signed with the
+public TEST key, package name `io.github.popeye_mk.noxa.keytest`. Built by
+the normal build workflow next to "Noxa TEST":
+`https://github.com/popeye-mk/Noxa/raw/test-apk/noxa-KEYTEST.apk`
+
+- "Looks safe" → the warning follows the release key. The fix is a new key,
+  and with it a new package name (Android never lets a new key update an
+  installed app).
+- "Harmful app blocked" → it is not the key either. Play Protect judges the
+  code itself and only lets debug builds through. Then step 2 below: take
+  the suspects out one at a time, with builds like this one (no release
+  needed for any of them).
+
 ## The plan
 
 One step at a time; each answers one question.
