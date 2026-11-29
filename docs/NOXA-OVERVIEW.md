@@ -1,6 +1,6 @@
 # Noxa: everything it is today
 
-*Version 1.17.1 (versionCode 38) · blocklist built 29 November 2026*
+*Version 1.17.2 (versionCode 39) · blocklist built 29 November 2026*
 
 Noxa is a free, open-source (AGPL-3.0) privacy and security blocker for
 Android phones, tablets and Android TV (Android 7.0 to 17). It runs
@@ -197,7 +197,6 @@ Noxa sends nothing about you anywhere. Its only own network calls are:
 | Foreground service, notifications | Keeps protection running; alerts and the daily count |
 | Ignore battery optimisation, start at boot | So the phone doesn't kill protection |
 | See all apps | Naming apps in stats, pop-up ad and spy-app checks (the list never leaves the phone) |
-| Install packages | The one-tap update (signature-checked first) |
 
 **Not asked for:** location, contacts, storage, camera, microphone.
 

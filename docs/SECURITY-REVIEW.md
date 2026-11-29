@@ -227,11 +227,9 @@ only when switched on) would catch more for people who want it.
 
 ## 5. F-Droid notes
 
-- **Self-update permission.** `REQUEST_INSTALL_PACKAGES` is in the manifest of
-  every build. The updater is already switched off in builds not signed with
-  the Noxa key, but a reviewer may still ask why the permission is there. A
-  build flavour without the permission and the update screen would answer
-  that cleanly. Otherwise, be ready to point to `AppUpdater.signedWithReleaseKey`.
+- **Self-update permission.** Gone since 1.17.2: `REQUEST_INSTALL_PACKAGES`
+  and the in-app update screen were removed (see `docs/PLAY-PROTECT.md`). The
+  update notice only opens a link, and only in copies signed with the Noxa key.
 - **`QUERY_ALL_PACKAGES`.** Already explained in `docs/FDROID-AND-RELEASE.md`.
 - **Reproducible builds.** If F-Droid can reproduce the release APK
   byte for byte, it can publish the copy signed with the Noxa key. Users could

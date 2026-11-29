@@ -22,14 +22,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # The real 1.15.1 release is flagged today too (29 Nov), so the ladder goes further back.
-          - { id: v13,       ref: "refs/tags/v1.3",    drop: "" }                          # 15 Sep: VPN, boot start, battery exemption
-          - { id: v191,      ref: "refs/tags/v1.9.1",  drop: "" }                          # 2 Oct: + tile, tunnel
-          - { id: v110,      ref: "refs/tags/v1.10",   drop: "" }                          # 2 Oct: + "see all apps" permission
-          - { id: v1146,     ref: "refs/tags/v1.14.6", drop: "" }                          # 26 Oct: + one-tap update
-          - { id: noinstall, ref: "",                  drop: "REQUEST_INSTALL_PACKAGES" }  # today's code
-          - { id: noquery,   ref: "",                  drop: "QUERY_ALL_PACKAGES" }        # today's code
-          - { id: nolists,   ref: "",                  drop: "", nolists: "1" }            # today's code, every bundled list emptied
+          # Round 2 (29 Nov): round 1 said - flagged only with BOTH "install packages" and "see all apps".
+          - { id: fix1172,   ref: "",                  drop: "" }                          # 1.17.2: updates through the browser, no "install packages"
+          - { id: v1151,     ref: "refs/tags/V1.15.1", drop: "" }                          # control: 1.15.1 (both permissions, targetSdk 36) - expected flagged
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:

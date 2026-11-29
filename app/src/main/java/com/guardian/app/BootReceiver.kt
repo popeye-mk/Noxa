@@ -12,7 +12,7 @@ import android.content.Intent
  */
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(ctx: Context, intent: Intent) {
-        // v1.17: also after Noxa itself was updated (the one-tap update ends the running app). Android only
+        // v1.17: also after Noxa itself was updated (an update ends the running app). Android only
         // ever sends MY_PACKAGE_REPLACED to the app that was updated; no other app can send either one.
         if (intent.action != Intent.ACTION_BOOT_COMPLETED && intent.action != Intent.ACTION_MY_PACKAGE_REPLACED) return
         WatchdogReceiver().onReceive(ctx, Intent(Intent.ACTION_BOOT_COMPLETED))
