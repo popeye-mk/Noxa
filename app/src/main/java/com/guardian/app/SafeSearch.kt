@@ -50,9 +50,11 @@ object SafeSearch {
     fun targetFor(host: String): String? {
         val h = host.trim().lowercase().removeSuffix(".")
         val labels = h.split('.')
-        val google = (labels.size in 3..4 && labels[0] == "www" && labels[1] == "google") ||
-            (labels.size in 2..3 && labels[0] == "google") ||
-            (labels.size in 3..4 && labels[0] in setOf("encrypted", "ipv6", "ipv4") && labels[1] == "google")
+        // v1.17.1: what follows "google" must be a country ending - "com", "be", "co.uk", "com.au" - so
+        // google.github.io and the like are left alone (they were sent to Google's safe-search server and broke).
+        fun ending(from: Int) = labels.size - from == 1 || (labels.size - from == 2 && labels[from] in setOf("co", "com"))
+        val google = (labels[0] == "google" && ending(1)) ||
+            (labels.size >= 3 && labels[0] in setOf("www", "encrypted", "ipv6", "ipv4") && labels[1] == "google" && ending(2))
         return when {
             google && !h.endsWith("googleapis.com") -> "forcesafesearch.google.com"
             h in YOUTUBE -> "restrict.youtube.com"

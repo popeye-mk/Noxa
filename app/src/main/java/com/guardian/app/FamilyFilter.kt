@@ -130,8 +130,8 @@ object FamilyFilter {
                             val ok = hasFile(activity)
                             if (ok) setOn(activity, true)
                             activity.runOnUiThread {
-                                Toast.makeText(activity, if (ok) "Family filter is on. $msg" else msg, Toast.LENGTH_LONG).show()
-                                done()
+                                Toast.makeText(activity.applicationContext, if (ok) "Family filter is on. $msg" else msg, Toast.LENGTH_LONG).show()
+                                if (!activity.isFinishing && !activity.isDestroyed) done()   // v1.17.1: the screen may be gone
                             }
                         }.start()
                     }

@@ -316,6 +316,9 @@ class GuardianVpnService : VpnService() {
             .addDnsServer("10.111.0.2")            // pseudo DNS server — MUST differ
             .addRoute("10.111.0.2", 32)            // from the interface, routed to us
             .setMtu(1500)
+        // v1.17.1: Android 10+ counts every VPN as a metered connection unless told otherwise, so on Wi-Fi
+        // "Wi-Fi only" work (photo backups, app updates) waited while Noxa was on. false = follow the real network.
+        if (Build.VERSION.SDK_INT >= 29) builder.setMetered(false)
         // IPv6 DNS capture (v1.1). The original attempt caused a retry storm on
         // device — replies lacked the MANDATORY IPv6 UDP checksum, so the phone
         // silently dropped every one and retried forever (hot CPU, dead battery).
@@ -426,7 +429,7 @@ class GuardianVpnService : VpnService() {
                         onBlocked()
                         AppStats.recordBlocked(pkg, "Blocked by you · Mobile data")
                         LiveLog.add(pkg, query.domain, LiveLog.Verdict.FIREWALL, "Blocked on mobile data (by you)")
-                        DnsPacket.buildSinkholeResponse(buffer, length, query)?.let { writeTun(output, it) }
+                        DnsPacket.buildSinkholeResponse(buffer, length, query, ttl = 0)?.let { writeTun(output, it) }
                     }
                     Bedtime.blocksNow(pkg) -> {
                         // v1.14 BEDTIME: in the quiet hours a parent set, the chosen apps
@@ -434,7 +437,7 @@ class GuardianVpnService : VpnService() {
                         onBlocked()
                         AppStats.recordBlocked(pkg, Bedtime.LABEL)
                         LiveLog.add(pkg, query.domain, LiveLog.Verdict.FIREWALL, "Bedtime (set by a parent)")
-                        DnsPacket.buildSinkholeResponse(buffer, length, query)?.let { writeTun(output, it) }
+                        DnsPacket.buildSinkholeResponse(buffer, length, query, ttl = 0)?.let { writeTun(output, it) }
                     }
                     AppStats.isFirewalled(pkg) -> {
                         // PER-APP FIREWALL: this app is blocked entirely — sinkhole
@@ -442,7 +445,7 @@ class GuardianVpnService : VpnService() {
                         onBlocked()
                         AppStats.recordBlocked(pkg, "Blocked by you · Firewall")
                         LiveLog.add(pkg, query.domain, LiveLog.Verdict.FIREWALL, "Whole app blocked by you")
-                        DnsPacket.buildSinkholeResponse(buffer, length, query)?.let { writeTun(output, it) }
+                        DnsPacket.buildSinkholeResponse(buffer, length, query, ttl = 0)?.let { writeTun(output, it) }
                     }
                     AppStats.isUserBlocked(query.domain) -> {
                         // USER BLOCK LIST (v1.5): "always block this" — the user's
@@ -543,6 +546,8 @@ class GuardianVpnService : VpnService() {
                     }
                 }
             }
+        } catch (e: Exception) {
+            Log.e(TAG, "reader loop: $e")            // v1.17.1: never an app crash - falls into the self-heal below
         } finally {
             saveStats()
             AppStats.save(this)
@@ -575,7 +580,10 @@ class GuardianVpnService : VpnService() {
 
     /** Serialise tun writes: the read loop and the workers all answer apps. */
     private fun writeTun(out: FileOutputStream, bytes: ByteArray) {
-        synchronized(out) { out.write(bytes) }
+        // v1.17.1: the tunnel can close (switch off, Android revoking it) while an answer is on its way; the
+        // write then threw on the reader thread and took the whole app down. The reader notices the closed
+        // tunnel on its next read.
+        try { synchronized(out) { out.write(bytes) } } catch (e: java.io.IOException) { Log.w(TAG, "tun write: $e") }
     }
 
     /** An allowed lookup: answer straight from the cache when we can (no
@@ -638,6 +646,10 @@ class GuardianVpnService : VpnService() {
                 val safeReply = (if (encryptedDns.get() && System.currentTimeMillis() >= dohRetryAt) resolveDoh(safeQuery) else null)
                     ?: resolvePlain(safeQuery, sock)
                 val response = safeReply?.let { DnsPacket.buildCnameResponse(job.packet, job.len, job.q, safe, it, it.size) }
+                    // v1.17.1: the safe host has no IPv6 address (Bing, DuckDuckGo). Before, the app then got the
+                    // search site's own IPv6 address - unfiltered search on IPv6 networks. Now: "no IPv6 address",
+                    // and the app uses the safe IPv4 one.
+                    ?: (if (safeReply != null && job.q.qtype == 28) DnsPacket.buildNoDataResponse(job.packet, job.len, job.q) else null)
                 if (response != null) {
                     allowedCount.incrementAndGet(); AppStats.recordAllowed(job.pkg)
                     LiveLog.add(job.pkg, job.q.domain, LiveLog.Verdict.ALLOWED, SafeSearch.LABEL)

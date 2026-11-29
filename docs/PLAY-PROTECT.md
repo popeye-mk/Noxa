@@ -79,6 +79,16 @@ and was newer than any release. So:
   against `com.guardian.app.test`), the signing key, the app label, and that
   the one-tap update only ever runs in a release-signed copy.
 
+One more difference, noted in the code check of 29 November: the test build
+is a debug build (marked "debuggable"). Whether Play Protect treats such a
+build more mildly is not known, so the comparison is strong but not perfect.
+The same check compared the two files directly: Noxa's own code in the
+release makes the same system calls as the test build.
+
+A suspect missing from the table above: once a day Noxa reads which
+accessibility services and device-admin apps are enabled and which apps may
+draw over others (the spy-app and pop-up-ad checks). Since 1.11.
+
 Two explanations remain:
 
 - **A verdict that sticks to Noxa's identity.** At some point after 1.15.1,

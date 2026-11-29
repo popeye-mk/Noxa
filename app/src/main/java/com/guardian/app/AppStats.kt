@@ -170,6 +170,13 @@ object AppStats {
         synchronized(this) {
             if (loaded) return
             loadFromDisk(ctx)
+            // v1.17.1: these two were read only when the filter started. With protection off or in tunnel mode
+            // the screens showed the defaults, and a backup made then recorded the defaults.
+            try {
+                GuardianVpnService.encryptedDns.set(ctx.getSharedPreferences(GuardianVpnService.PREFS, Context.MODE_PRIVATE)
+                    .getBoolean(GuardianVpnService.KEY_DOH, true))
+                DnsProviders.load(ctx)
+            } catch (_: Exception) {}
             loaded = true
         }
     }

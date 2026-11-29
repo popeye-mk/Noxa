@@ -24,8 +24,8 @@ android {
         // Android 16 rules (v1.15): edge-to-edge (EdgeToEdge.kt), predictive back (no screen
         // overrides back), same-app intents unaffected by the stricter intent matching.
         targetSdk = 36
-        versionCode = 37
-        versionName = "1.17"
+        versionCode = 38
+        versionName = "1.17.1"
     }
 
     signingConfigs {

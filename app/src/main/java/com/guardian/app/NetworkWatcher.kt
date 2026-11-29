@@ -130,6 +130,9 @@ object NetworkWatcher {
                 Thread.sleep(700)
                 TunnelController.up(ctx, cfg, p.getBoolean(TunnelActivity.KEY_BLOCK, true))
                 p.edit().putBoolean(KEY_ENGAGED, true).apply()
+                // v1.17.1: the Wi-Fi was lost while the tunnel was connecting - "leaving" already ran and found
+                // nothing to switch off, so the tunnel stayed up on mobile data. Switch it off now.
+                if (publicNet == null) { disengage(ctx); return@Thread }
                 note(ctx, "Public Wi-Fi: your IP is now hidden",
                     "This Wi-Fi has no password or a login page, so Noxa turned on your private tunnel. " +
                     "It turns off by itself when you leave.")

@@ -34,9 +34,9 @@ Since 1.17 it also hears when the phone's clock is changed while bedtime and the
 - **Bedtime** cuts internet, not the device: offline games still run. It
   follows the phone's clock; changing the clock is reported (see above), not
   prevented.
-- **Android 7, 8 and 9** can't tell Noxa which app made a lookup. There,
+- **Android 7 to 10** can't tell Noxa which app made a lookup. There,
   bedtime works only with "all apps", and per-app blocking, "Wi-Fi only" and
-  per-app counts do nothing. Android 10 and newer have all of it.
+  per-app counts do nothing. Android 11 and newer have all of it.
 - **The PIN** (since 1.17) is also asked to restore a backup, change the DNS
   provider, switch off encrypted DNS or strict scam protection, let a blocked
   app online again or give an app mobile data back.
