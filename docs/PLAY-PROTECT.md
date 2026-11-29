@@ -157,6 +157,41 @@ the normal build workflow next to "Noxa TEST":
   the suspects out one at a time, with builds like this one (no release
   needed for any of them).
 
+**Result (29 November):** "Harmful app blocked" for the key-test file too.
+So it is not the release key either.
+
+What is now known: every release-type build of today's code is flagged,
+under any package name and any key. The debug build of the same code is not.
+Play Protect judges what is in the file (code, permissions), and lets debug
+builds pass. No change of name or key will help; the thing it dislikes has to
+be found.
+
+## Step 2, first round: which version started it?
+
+**29 November, on the owner's phone:** the real 1.15.1 release file, which
+installed without a warning when it came out (9 November), is now "Harmful
+app blocked" too. So the trigger is not something added in 1.16 or later:
+Google's judgement changed, about something that was already in the app.
+
+Seven files, each a release-type build with the TEST key and its own test
+package name, built by the temporary workflow `pp-bisect.yml` and put on the
+`pp-test` branch:
+
+| File | What it is |
+|---|---|
+| `noxa-PP-v13.apk` | Noxa 1.3 (15 Sep): the blocker, boot start, battery exemption |
+| `noxa-PP-v191.apk` | Noxa 1.9.1 (2 Oct): plus tile and tunnel |
+| `noxa-PP-v110.apk` | Noxa 1.10 (2 Oct): plus the "see all apps" permission |
+| `noxa-PP-v1146.apk` | Noxa 1.14.6 (26 Oct): plus the one-tap update |
+| `noxa-PP-noinstall.apk` | today's code without the "install packages" permission |
+| `noxa-PP-noquery.apk` | today's code without the "see all apps" permission |
+| `noxa-PP-nolists.apk` | today's code with every bundled list emptied (is it something in the block lists?) |
+
+Download: `https://github.com/popeye-mk/Noxa/raw/pp-test/<file>`
+
+Going up the ladder, the first version that is flagged names what was added
+there; a "today's code without X" file that comes out safe names X.
+
 ## The plan
 
 One step at a time; each answers one question.

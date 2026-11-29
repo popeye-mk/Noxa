@@ -1,0 +1,131 @@
+name: Play Protect bisect (temporary)
+
+# TEMPORARY - docs/PLAY-PROTECT.md, step 2. Play Protect flags every release-type build of Noxa, whatever the
+# package name or signing key. This builds a handful of test files to find WHAT it dislikes:
+#   - older versions (which version started it?)
+#   - today's code with one permission taken out
+# Each is a release-type build under its own test package name, signed with the public TEST key, and goes to
+# the pp-test branch for download. No secrets, never a release. Delete this file when the test is over.
+on:
+  push:
+    branches: [claude/laughing-euler-rpu6p6]
+    paths: ['.github/workflows/pp-bisect.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # The real 1.15.1 release is flagged today too (29 Nov), so the ladder goes further back.
+          - { id: v13,       ref: "refs/tags/v1.3",    drop: "" }                          # 15 Sep: VPN, boot start, battery exemption
+          - { id: v191,      ref: "refs/tags/v1.9.1",  drop: "" }                          # 2 Oct: + tile, tunnel
+          - { id: v110,      ref: "refs/tags/v1.10",   drop: "" }                          # 2 Oct: + "see all apps" permission
+          - { id: v1146,     ref: "refs/tags/v1.14.6", drop: "" }                          # 26 Oct: + one-tap update
+          - { id: noinstall, ref: "",                  drop: "REQUEST_INSTALL_PACKAGES" }  # today's code
+          - { id: noquery,   ref: "",                  drop: "QUERY_ALL_PACKAGES" }        # today's code
+          - { id: nolists,   ref: "",                  drop: "", nolists: "1" }            # today's code, every bundled list emptied
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ matrix.ref || github.sha }}
+          persist-credentials: false
+
+      - uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Give this copy its own package name and the TEST key
+        env:
+          ID: ${{ matrix.id }}
+          DROP: ${{ matrix.drop }}
+          NOLISTS: ${{ matrix.nolists }}
+        run: |
+          python3 - <<'EOF'
+          import os, re
+          i = os.environ["ID"]; drop = os.environ.get("DROP", "")
+          g = "app/build.gradle.kts"; s = open(g).read()
+          if "noxaKeyTestId" not in s:                       # an older version: no switch yet, patch the file
+              assert s.count('applicationId = "com.guardian.app"') == 1
+              s = s.replace('applicationId = "com.guardian.app"', 'applicationId = "io.github.popeye_mk.noxa.%s"' % i)
+              assert s.count("isMinifyEnabled = false") == 1
+              s = s.replace("isMinifyEnabled = false",
+                            'isMinifyEnabled = false\n            signingConfig = signingConfigs.getByName("debug")')
+              open(g, "w").write(s)
+          if drop:
+              m = "app/src/main/AndroidManifest.xml"; x = open(m).read()
+              y, n = re.subn(r'[ \t]*<uses-permission\s+android:name="android\.permission\.' + drop + r'"[^>]*/>\n?', "", x)
+              assert n == 1, "permission line not found"
+              open(m, "w").write(y)
+          if os.environ.get("NOLISTS") == "1":             # is it something IN the block lists? ship them empty
+              a = "app/src/main/assets/"
+              for f in ("guardian-default.gbf", "threats.gbf", "stalkerware.txt", "risky-tlds.txt"):
+                  assert os.path.exists(a + f), f
+                  open(a + f, "wb").close()
+          EOF
+          git --no-pager diff --stat
+
+      - name: Build (release type)
+        env:
+          ID: ${{ matrix.id }}
+        run: |
+          PROP=""
+          if grep -q noxaKeyTestId app/build.gradle.kts; then PROP="-PnoxaKeyTestId=io.github.popeye_mk.noxa.$ID"; fi
+          rc=1
+          for a in 1 2 3 4 5; do
+            ./gradlew --no-daemon assembleRelease $PROP 2>&1 | tee "$RUNNER_TEMP/g.log"; rc=${PIPESTATUS[0]}
+            if [ "$rc" -eq 0 ]; then break; fi
+            # only a refused download (Maven Central 429) is tried again
+            if ! grep -qE "status code 429|Too Many Requests|Could not GET |Read timed out|Connection reset" "$RUNNER_TEMP/g.log"; then exit "$rc"; fi
+            sleep $((a * 45))
+          done
+          if [ "$rc" -ne 0 ]; then exit "$rc"; fi
+          BT="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
+          APK=app/build/outputs/apk/release/app-release.apk
+          ls -la app/build/outputs/apk/release/
+          "$BT/aapt2" dump badging "$APK" | head -1
+          "$BT/apksigner" verify --print-certs "$APK" | grep -i "SHA-256"
+          cp "$APK" "noxa-PP-$ID.apk"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: pp-${{ matrix.id }}
+          path: noxa-PP-${{ matrix.id }}.apk
+          retention-days: 1
+          if-no-files-found: error
+
+  # Phone-friendly download: https://github.com/popeye-mk/Noxa/raw/pp-test/noxa-PP-<id>.apk
+  publish:
+    needs: build
+    if: always()
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write   # only to replace the pp-test branch
+    steps:
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          pattern: pp-*
+          merge-multiple: true
+          path: ${{ runner.temp }}/p
+
+      - name: Put the files on the pp-test branch
+        env:
+          SRC: ${{ github.ref_name }}@${{ github.sha }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd "$RUNNER_TEMP/p"
+          ls -la
+          ls noxa-PP-*.apk >/dev/null
+          printf 'Play Protect test files (docs/PLAY-PROTECT.md, step 2). Not releases - do not install for use.\nBuilt by %s\n' "$SRC" > README.txt
+          sha256sum noxa-PP-*.apk > SHA256SUMS.txt
+          git init -q -b pp-test
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A && git commit -q -m "Play Protect test files from $SRC"
+          git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git" pp-test
