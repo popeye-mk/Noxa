@@ -47,6 +47,7 @@ class TunnelActivity : Activity() {
         const val ORBOT_PKG = "org.torproject.android"
         private const val REQ_VPN = 7
         private const val REQ_IMPORT = 8
+        private const val MAX_CONFIG_BYTES = 64 * 1024
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -141,8 +142,13 @@ class TunnelActivity : Activity() {
             setTextColor(Color.WHITE); textSize = 15f
             isChecked = getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_BLOCK, true)
             setPadding(0, dp(18), 0, 0)
-            setOnCheckedChangeListener { _, on ->
-                getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(KEY_BLOCK, on).apply()
+            setOnCheckedChangeListener { v, on ->
+                val p = getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                if (on) p.edit().putBoolean(KEY_BLOCK, true).apply()
+                // v1.17.1: off weakens the blocking - with a parent lock that takes the PIN, like the switches around it
+                else ParentLock.gate(this@TunnelActivity, "stop blocking ads in the tunnel", onCancel = { v.isChecked = true }) {
+                    p.edit().putBoolean(KEY_BLOCK, false).apply()
+                }
             }
         })
         root.addView(muted("Routes the tunnel's DNS through a tracker-blocking resolver, so you get " +
@@ -212,7 +218,10 @@ class TunnelActivity : Activity() {
         }
     }
 
-    private fun saveConfig() {
+    /** v1.17.1: with a parent lock, the tunnel's settings are the parent's - saving or clearing them takes the PIN. */
+    private fun saveConfig() = ParentLock.gate(this, "change the tunnel settings") { saveConfigNow() }
+
+    private fun saveConfigNow() {
         val text = input.text.toString().trim()
         // Validate with the real WireGuard parser before saving, so the user gets
         // told immediately if the config is malformed (not later when connecting).
@@ -344,7 +353,13 @@ class TunnelActivity : Activity() {
         } else if (requestCode == REQ_IMPORT && resultCode == RESULT_OK) {
             val uri = data?.data ?: return
             try {
-                val text = contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
+                // v1.17.1: a WireGuard config is a few lines; a huge wrong file ran the app out of memory
+                val text = contentResolver.openInputStream(uri)?.use { s ->
+                    val buf = ByteArray(MAX_CONFIG_BYTES + 1); var n = 0
+                    while (n < buf.size) { val r = s.read(buf, n, buf.size - n); if (r < 0) break; n += r }
+                    if (n > MAX_CONFIG_BYTES) throw IllegalArgumentException("it is too big to be a WireGuard config")
+                    String(buf, 0, n, Charsets.UTF_8)
+                }
                 if (!text.isNullOrBlank()) { input.setText(text); saveConfig() }  // validates + saves
             } catch (e: Exception) {
                 Toast.makeText(this, "Couldn't read that file: ${e.message}", Toast.LENGTH_LONG).show()

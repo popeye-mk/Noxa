@@ -46,7 +46,7 @@ object Bedtime {
     }
 
     /** Pure: is this app offline now? System/unknown lookups are left alone - except with "all apps" on
-     *  Android 7-9 ([unknownCounts]), where Android can't name the app behind ANY lookup, so every lookup is
+     *  Android 7-10 ([unknownCounts]), where Android can't name the app behind ANY lookup, so every lookup is
      *  "unknown" and bedtime did nothing at all (audit of 28 Nov 2026). Calls and texts need no lookups. */
     fun blocks(pkg: String, active: Boolean, all: Boolean, chosen: Set<String>, unknownCounts: Boolean = false): Boolean =
         active && (if (pkg == AppStats.UNKNOWN) all && unknownCounts else all || pkg in chosen)
@@ -87,7 +87,7 @@ object Bedtime {
             cachedActive = active(c.get(Calendar.HOUR_OF_DAY) * 60 + c.get(Calendar.MINUTE), start, end)
             cachedMinute = minute
         }
-        return blocks(pkg, cachedActive, all, apps, unknownCounts = android.os.Build.VERSION.SDK_INT < 29)
+        return blocks(pkg, cachedActive, all, apps, unknownCounts = android.os.Build.VERSION.SDK_INT < 30)   // v1.17.1: Android 10 too
     }
 
     // --- v1.17: bedtime follows the phone's clock, and changing the clock needs no PIN ---------------------

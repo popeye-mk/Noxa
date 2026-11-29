@@ -34,7 +34,6 @@ class UpdateActivity : Activity() {
 
     private var downloadId = -1L
     private var expectedSha = ""
-    private var apkName = ""
     private var receiver: BroadcastReceiver? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -49,6 +48,13 @@ class UpdateActivity : Activity() {
             finish(); return
         }
         Toast.makeText(this, "Downloading Noxa $version…", Toast.LENGTH_SHORT).show()
+        // v1.17.1: this screen was invisible and swallowed every tap, so the phone looked frozen during the download.
+        setContentView(android.widget.TextView(this).apply {
+            text = "Downloading Noxa $version…\nKeep this open: the installer appears when the download is checked."
+            setTextColor(android.graphics.Color.WHITE); textSize = 16f; gravity = android.view.Gravity.CENTER
+            setBackgroundColor(android.graphics.Color.parseColor("#CC0B1220"))
+            val pad = (24 * resources.displayMetrics.density).toInt(); setPadding(pad, pad, pad, pad)
+        })
         Thread {
             expectedSha = if (shaUrl.isEmpty()) "" else AppUpdater.fetchText(shaUrl)?.trim()?.substringBefore(" ")?.lowercase().orEmpty()
             runOnUiThread { startDownload(url, version) }
@@ -57,12 +63,18 @@ class UpdateActivity : Activity() {
 
     private fun startDownload(url: String, version: String) {
         val dm = getSystemService(DownloadManager::class.java)
+        // v1.17.1: an older download of the same name made Android save this one as "noxa-x-1.apk", and the
+        // signature check then read the OLD file. Old copies go first; the check reads the real file (downloaded()).
+        try {
+            getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS)?.listFiles()
+                ?.filter { it.name.startsWith("noxa-") && it.name.endsWith(".apk") }?.forEach { it.delete() }
+        } catch (_: Exception) {}
         val req = DownloadManager.Request(Uri.parse(url))
             .setTitle("Noxa $version")
             .setDescription("Downloading the update")
             .setMimeType("application/vnd.android.package-archive")
             .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE)
-            .setDestinationInExternalFilesDir(this, Environment.DIRECTORY_DOWNLOADS, "noxa-$version.apk".also { apkName = it })
+            .setDestinationInExternalFilesDir(this, Environment.DIRECTORY_DOWNLOADS, "noxa-$version.apk")
         receiver = object : BroadcastReceiver() {
             override fun onReceive(ctx: Context, i: Intent) {
                 if (i.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID, -1L) != downloadId) return
@@ -81,9 +93,8 @@ class UpdateActivity : Activity() {
         if (uri == null) { Toast.makeText(this, "The download failed.", Toast.LENGTH_LONG).show(); finish(); return }
         Thread {
             val ok = try {
-                dm.openDownloadedFile(downloadId).use { pfd ->
-                    java.io.FileInputStream(pfd.fileDescriptor).use { AppUpdater.shaMatches(expectedSha, sha256(it)) }
-                } && genuine()
+                val file = downloaded(dm)
+                file != null && java.io.FileInputStream(file).use { AppUpdater.shaMatches(expectedSha, sha256(it)) } && genuine(file)
             } catch (e: Exception) { Log.w("Guardian", "update check: $e"); false }
             runOnUiThread {
                 if (!ok) {
@@ -102,13 +113,19 @@ class UpdateActivity : Activity() {
     }
 
     /** Our package, newer, signed with our release key (AppUpdater.apkAcceptable) — before the installer opens. */
-    private fun genuine(): Boolean {
-        val file = java.io.File(getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS), apkName)
+    private fun genuine(file: java.io.File): Boolean {
         val (pkg, code, certs) = AppUpdater.archiveInfo(this, file.path) ?: return false
         val ok = AppUpdater.apkAcceptable(pkg, code, certs, packageName, AppUpdater.installedVersionCode(this))
         if (!ok) Log.w("Guardian", "update refused: package=$pkg version=$code")
         return ok
     }
+
+    /** The file this download really became (Android picks another name when one is taken). */
+    private fun downloaded(dm: DownloadManager): java.io.File? =
+        dm.query(DownloadManager.Query().setFilterById(downloadId))?.use { c ->
+            if (!c.moveToFirst()) null
+            else c.getString(c.getColumnIndexOrThrow(DownloadManager.COLUMN_LOCAL_URI))?.let { Uri.parse(it).path }?.let { java.io.File(it) }
+        }
 
     private fun sha256(input: java.io.InputStream): String {
         val md = MessageDigest.getInstance("SHA-256")

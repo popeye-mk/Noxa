@@ -426,7 +426,7 @@ class AppsActivity : Activity() {
         Thread {
             for (p in DnsProviders.BUILT_IN) dnsSpeed[p.id] = DnsSpeed.measure(p.ip)
             dnsFastest = dnsSpeed.filterValues { it >= 0 }.minByOrNull { it.value }?.key
-            runOnUiThread { showDnsProviderPickerNow() }
+            runOnUiThread { if (!isFinishing && !isDestroyed) showDnsProviderPickerNow() }   // v1.17.1: the screen may be gone
         }.start()
     }
 

@@ -55,7 +55,14 @@ object TunnelController {
                 // the classic way around it.
                 val back = if (!TunnelHandover.familyDevice(ctx) && VpnSlot.anyVpnUp(ctx)) {
                     TunnelHandover.forget(ctx); false
-                } else TunnelHandover.restore(ctx)
+                } else {
+                    // v1.17.1: after "Disconnect" (or another VPN app) Noxa no longer holds the VPN slot, and a
+                    // filter started without it gets nothing from Android: 1.17 said "back on" while nothing was
+                    // filtered until the next watchdog tick. Take the slot back first. (No other VPN is up here,
+                    // or this is a family device, where taking it back is the point.)
+                    val mayRun = try { android.net.VpnService.prepare(ctx) == null } catch (_: Exception) { false }
+                    TunnelHandover.restore(ctx) && mayRun
+                }
                 try { NoxaWidget.refreshAll(ctx) } catch (_: Exception) {}
                 val text = "Hide my IP was switched off outside Noxa (another VPN app, or the phone's VPN settings). " +
                     (if (back) "Noxa's own blocking is back on." else "Nothing is blocked until you turn protection back on.")

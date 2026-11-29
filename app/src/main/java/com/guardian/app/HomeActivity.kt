@@ -33,7 +33,8 @@ class HomeActivity : Activity() {
         ParentLock.gate(this, "change the home-server settings", onCancel = { finish() }) { setContentView(buildUi()) }
     }
 
-    override fun onResume() { super.onResume(); showStatus() }
+    // v1.17.1: with a parent PIN the screen is built only after the PIN is typed - onResume runs before that.
+    override fun onResume() { super.onResume(); if (::status.isInitialized) showStatus() }
 
     private fun buildUi(): View {
         val col = LinearLayout(this).apply {
@@ -184,6 +185,7 @@ class HomeActivity : Activity() {
         Thread {
             val list = HomeReport.backups(this)
             runOnUiThread {
+                if (isFinishing || isDestroyed) return@runOnUiThread
                 if (list == null) { status.text = "No answer from the home server (is it on, is the key right?)."; return@runOnUiThread }
                 if (list.isEmpty()) { status.text = "The home server keeps no backups yet."; return@runOnUiThread }
                 android.app.AlertDialog.Builder(this)

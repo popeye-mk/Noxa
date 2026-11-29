@@ -1,0 +1,8 @@
+1.17.1 — fixes from a detailed check
+
+• No more crash when opening "Report to my home server" with a parent PIN set.
+• After "Disconnect" in the phone's VPN settings, blocking really comes back at once.
+• Wi-Fi-only backups and app updates are no longer held back while Noxa is on.
+• Safe search also holds on IPv6 networks (Bing, DuckDuckGo).
+• Blocking one app no longer disturbs other apps for a minute.
+• The updater checks the right file; works on Android 9.

@@ -1,6 +1,6 @@
 # Noxa: everything it is today
 
-*Version 1.17 (versionCode 37) · blocklist built 29 November 2026*
+*Version 1.17.1 (versionCode 38) · blocklist built 29 November 2026*
 
 Noxa is a free, open-source (AGPL-3.0) privacy and security blocker for
 Android phones, tablets and Android TV (Android 7.0 to 17). It runs
@@ -216,7 +216,7 @@ Noxa sends nothing about you anywhere. Its only own network calls are:
   for the PIN before the tunnel can be switched on. When the tunnel ends
   (switched off, failed to connect, phone restarted, or switched off in
   Android's VPN settings), Noxa's own filter comes back by itself.
-- On Android 7, 8 and 9 Android can't say which app made a lookup: bedtime
+- On Android 7 to 10 Android can't say which app made a lookup: bedtime
   works only with "all apps", and per-app rules and counts do nothing.
 - Lists are lists: rarely a site is wrongly blocked (fix it with one tap) or
   missed.

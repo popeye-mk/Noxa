@@ -81,14 +81,19 @@ object AppUpdater {
     /** Package, version code and signing-cert SHA-256s of an APK file that is not installed (null when unreadable). */
     fun archiveInfo(ctx: Context, path: String): Triple<String, Long, List<String>>? = try {
         val pm = ctx.packageManager
+        // v1.17.1: on Android 9 the new flag alone leaves signingInfo empty for an APK file (it reads the
+        // certificates only when the old flag is set), so every update was refused there. Ask for both.
+        @Suppress("DEPRECATION")
         val info = if (android.os.Build.VERSION.SDK_INT >= 28)
-            pm.getPackageArchiveInfo(path, PackageManager.GET_SIGNING_CERTIFICATES)
-        else @Suppress("DEPRECATION") pm.getPackageArchiveInfo(path, PackageManager.GET_SIGNATURES)
+            pm.getPackageArchiveInfo(path, PackageManager.GET_SIGNING_CERTIFICATES or PackageManager.GET_SIGNATURES)
+        else pm.getPackageArchiveInfo(path, PackageManager.GET_SIGNATURES)
         if (info == null) null else {
+            @Suppress("DEPRECATION")
             val sigs = if (android.os.Build.VERSION.SDK_INT >= 28) {
                 val si = info.signingInfo
-                if (si == null) null else if (si.hasMultipleSigners()) si.apkContentsSigners else si.signingCertificateHistory
-            } else @Suppress("DEPRECATION") info.signatures
+                (if (si == null) null else if (si.hasMultipleSigners()) si.apkContentsSigners else si.signingCertificateHistory)
+                    ?: info.signatures
+            } else info.signatures
             val code = if (android.os.Build.VERSION.SDK_INT >= 28) info.longVersionCode
                        else @Suppress("DEPRECATION") info.versionCode.toLong()
             Triple(info.packageName, code, sigs?.map { sha256Hex(it.toByteArray()) } ?: emptyList())

@@ -6,7 +6,7 @@ Noxa is a free, open, dead-simple Android app that blocks ads, trackers, and mal
 
 > Built for the people, and given back to them.
 
-**Current version: 1.17** · Android 7.0 – 17 (phones, tablets, Android TV) · blocklist rebuilt every week · see [everything Noxa does](docs/NOXA-OVERVIEW.md)
+**Current version: 1.17.1** · Android 7.0 – 17 (phones, tablets, Android TV) · blocklist rebuilt every week · see [everything Noxa does](docs/NOXA-OVERVIEW.md)
 
 ---
 
@@ -43,7 +43,7 @@ Something not working? See [Troubleshooting](#troubleshooting) or the
 - **Fake-site warning** — catches look-alikes of banks, PayPal, Netflix, Disney+, couriers and crypto wallets (`paypa1.com`, `netflix-billing.xyz`), checked against the top 100,000 websites for false alarms.
 - **Crypto-scam protection** — MetaMask's own phishing list (~118,000 fake wallets, fake NFT/DeFi sites and "connect your wallet" traps) is part of the weekly list.
 - **Check a link** — share or select any link → "Check link with Noxa", or copy it and tap the **Check link** tile: fake brand site, scam or spyware site, disguised link (`paypal.com@evil.xyz`), shortened link, risky ending. Offline; the link never leaves the phone.
-- **Router attack shield** — websites can't point ordinary-looking names at your router, camera or printer (DNS rebinding). Home names (`.local`, `fritz.box`, Plex) keep working.
+- **Router attack shield** — websites can't point ordinary-looking names at your router, camera or printer (DNS rebinding). Home addresses that real services use (Plex, `.local`) are not blocked by it. Names that only your own router knows (`fritz.box`, `nas.lan`) don't open while Noxa is on: use the device's number address, or switch Noxa off for a moment.
 - **Spy-app watch** — once a day, offline: an app that can read and control your screen *and* hides from uninstalling (or didn't come from a store) is how banking trojans and stalkerware work. You only hear about it if one is found.
 - **Wi-Fi only, per app** — keep chosen apps offline on mobile data; on Wi-Fi they work normally.
 - **New-app report** — a day after you install an app, one quiet note says how many trackers it contacted and from which companies.

@@ -245,15 +245,19 @@ object DnsPacket {
 
     /** Answer a BLOCKED domain so nothing resolves: A -> 0.0.0.0, AAAA -> ::,
      *  every other qtype -> NODATA (NOERROR with no answer record). */
-    fun buildSinkholeResponse(p: ByteArray, len: Int, q: Query): ByteArray? {
+    fun buildSinkholeResponse(p: ByteArray, len: Int, q: Query, ttl: Int = 60): ByteArray? {
+        // [ttl] seconds the phone may remember the answer. v1.17.1: 0 for a block that is about ONE app
+        // (firewall, bedtime, mobile data) - Android keeps one DNS memory for all apps, so a remembered
+        // "blocked" reached the other apps asking for the same name for a minute.
+        val t = ttl.coerceIn(0, 255).toByte()
         val answer = when (q.qtype) {
             TYPE_A -> byteArrayOf(
                 0xC0.toByte(), 0x0C, 0x00, TYPE_A.toByte(), 0x00, 0x01,
-                0x00, 0x00, 0x00, 0x3C, 0x00, 0x04, 0x00, 0x00, 0x00, 0x00
+                0x00, 0x00, 0x00, t, 0x00, 0x04, 0x00, 0x00, 0x00, 0x00
             )
             TYPE_AAAA -> byteArrayOf(
                 0xC0.toByte(), 0x0C, 0x00, TYPE_AAAA.toByte(), 0x00, 0x01,
-                0x00, 0x00, 0x00, 0x3C, 0x00, 0x10
+                0x00, 0x00, 0x00, t, 0x00, 0x10
             ) + ByteArray(16)                            // 16 zero bytes = ::
             else -> null                                 // NODATA
         }
@@ -326,6 +330,10 @@ object DnsPacket {
         }
         return wrapResponse(p, q, out.toByteArray())
     }
+
+    /** v1.17.1: "this name exists, but has no record of the kind you asked for" (NOERROR, no answer). */
+    fun buildNoDataResponse(p: ByteArray, len: Int, q: Query): ByteArray? =
+        wrapResponse(p, q, buildDnsMessage(p, q, 0x81, 0x80, null))
 
     // --- DNS message assembly ------------------------------------------------
     private fun buildDnsMessage(p: ByteArray, q: Query,
