@@ -192,7 +192,43 @@ Download: `https://github.com/popeye-mk/Noxa/raw/pp-test/<file>`
 Going up the ladder, the first version that is flagged names what was added
 there; a "today's code without X" file that comes out safe names X.
 
-## The plan
+**Result of the first round (29 November, owner's phone):**
+
+| File | Play Protect |
+|---|---|
+| 1.3, 1.9.1, 1.10, 1.14.6 | not flagged |
+| today's code without "install packages" | not flagged |
+| today's code without "see all apps" | not flagged |
+| today's code with the lists emptied | **flagged** |
+
+So:
+
+- The block lists have nothing to do with it.
+- Today's code is flagged only while it asks for **both** `REQUEST_INSTALL_PACKAGES`
+  (the one-tap update) and `QUERY_ALL_PACKAGES` (see all apps). Take either
+  away and the warning is gone.
+- 1.14.6 had both and passes; the real 1.15.1 is flagged. Between them the
+  app moved to Android 16 rules (`targetSdk` 34 → 36) and a newer WireGuard
+  library. One of those, on top of the two permissions, tips the verdict.
+  Which one was not tested further; it does not change the fix.
+
+## The fix (1.17.2)
+
+`REQUEST_INSTALL_PACKAGES` is removed, and with it the in-app download and
+install of updates. The update notice now opens the release's APK in the
+browser; the browser downloads it and Android's installer checks that it is
+signed with Noxa's key. Two more taps for the user; one audit item ("update
+file swap") closed.
+
+"See all apps" stays: the spy-app watch, the pop-up-ad check and naming
+apps in the statistics need it.
+
+Second round, to confirm before releasing: `noxa-PP-fix1172.apk` (the 1.17.2
+code as a release-type test build) must come out clean, and
+`noxa-PP-v1151.apk` (1.15.1 as the same kind of build) is the control that
+should still be flagged.
+
+## The plan (as written before the cause was found)
 
 One step at a time; each answers one question.
 

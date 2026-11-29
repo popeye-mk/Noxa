@@ -6,7 +6,7 @@ Noxa is a free, open, dead-simple Android app that blocks ads, trackers, and mal
 
 > Built for the people, and given back to them.
 
-**Current version: 1.17.1** · Android 7.0 – 17 (phones, tablets, Android TV) · blocklist rebuilt every week · see [everything Noxa does](docs/NOXA-OVERVIEW.md)
+**Current version: 1.17.2** · Android 7.0 – 17 (phones, tablets, Android TV) · blocklist rebuilt every week · see [everything Noxa does](docs/NOXA-OVERVIEW.md)
 
 ---
 
@@ -49,7 +49,7 @@ Something not working? See [Troubleshooting](#troubleshooting) or the
 - **New-app report** — a day after you install an app, one quiet note says how many trackers it contacted and from which companies.
 - **Protection check-up** — one screen listing what keeps you protected (battery exemption, Always-on VPN, alerts, encryption, list age) with a one-tap fix for each.
 - **Spyware alert** — if any app tries to contact a known stalkerware server (~525 domains, refreshed weekly), Noxa blocks it *and* warns you, naming the app.
-- **Update notice, one tap** — a once-a-day anonymous check of this repo's Releases page. Tap the notification and Noxa downloads the new version, checks it against the SHA-256 published with the release, and opens Android's installer: you tap Install. Noxa never installs anything by itself.
+- **Update notice** — a once-a-day anonymous check of this repo's Releases page. Tap the notification and your browser downloads the new version; open the file and Android's installer asks you to tap Install. Android only accepts it if it is signed with Noxa's key. Noxa itself never downloads or installs an app (it has no permission to).
 - **Home-screen widget + 7-day chart** — status, blocked-today and an on/off button on your home screen; a week of blocked trackers at a glance.
 - **Fresh lists every week** — a GitHub Action rebuilds the filter from every source each Monday and ships it only if strict safety checks pass (no false negatives, no blocked banks/connectivity/messaging apps, no suspicious size swings, the ad-block score never drops). Must-work sites (Google, WhatsApp, GitHub, cloud storage…) are kept off even when a list names them; a source that breaks or shrinks opens a GitHub issue by itself. Each phone checks the new list again before using it.
 - **Backup & restore** — save your allowed/blocked sites and app settings to a file, restore them on a new phone.

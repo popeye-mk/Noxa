@@ -1,0 +1,4 @@
+1.17.2 — no more "harmful app" warning
+
+• Google Play Protect blocked Noxa as "harmful". Tests showed why: the permission that let Noxa install its own updates, together with seeing the list of apps. That permission is gone.
+• Updates: tap the notice, your browser downloads the new version, open the file to install. Android only accepts a file signed with Noxa's key.

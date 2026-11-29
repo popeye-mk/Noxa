@@ -78,34 +78,6 @@ object AppUpdater {
     fun apkAcceptable(pkg: String?, versionCode: Long, certs: List<String>, ourPkg: String, ourVersion: Long): Boolean =
         pkg == ourPkg && versionCode > ourVersion && matchesReleaseCert(certs, RELEASE_CERT_SHA256)
 
-    /** Package, version code and signing-cert SHA-256s of an APK file that is not installed (null when unreadable). */
-    fun archiveInfo(ctx: Context, path: String): Triple<String, Long, List<String>>? = try {
-        val pm = ctx.packageManager
-        // v1.17.1: on Android 9 the new flag alone leaves signingInfo empty for an APK file (it reads the
-        // certificates only when the old flag is set), so every update was refused there. Ask for both.
-        @Suppress("DEPRECATION")
-        val info = if (android.os.Build.VERSION.SDK_INT >= 28)
-            pm.getPackageArchiveInfo(path, PackageManager.GET_SIGNING_CERTIFICATES or PackageManager.GET_SIGNATURES)
-        else pm.getPackageArchiveInfo(path, PackageManager.GET_SIGNATURES)
-        if (info == null) null else {
-            @Suppress("DEPRECATION")
-            val sigs = if (android.os.Build.VERSION.SDK_INT >= 28) {
-                val si = info.signingInfo
-                (if (si == null) null else if (si.hasMultipleSigners()) si.apkContentsSigners else si.signingCertificateHistory)
-                    ?: info.signatures
-            } else info.signatures
-            val code = if (android.os.Build.VERSION.SDK_INT >= 28) info.longVersionCode
-                       else @Suppress("DEPRECATION") info.versionCode.toLong()
-            Triple(info.packageName, code, sigs?.map { sha256Hex(it.toByteArray()) } ?: emptyList())
-        }
-    } catch (e: Exception) { Log.w(TAG, "apk check: $e"); null }
-
-    /** This installed copy's version code. */
-    fun installedVersionCode(ctx: Context): Long = try {
-        val info = ctx.packageManager.getPackageInfo(ctx.packageName, 0)
-        if (android.os.Build.VERSION.SDK_INT >= 28) info.longVersionCode else @Suppress("DEPRECATION") info.versionCode.toLong()
-    } catch (e: Exception) { Long.MAX_VALUE }        // unsure → nothing counts as newer
-
     fun sha256Hex(bytes: ByteArray): String =
         MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
 
@@ -207,17 +179,16 @@ object AppUpdater {
                     NotificationChannel(CHANNEL_ID, "App updates", NotificationManager.IMPORTANCE_DEFAULT)
                 )
             }
-            // v1.14 one-tap update: when the release carries its APK and its .sha256, the tap downloads,
-            // checks and opens Android's installer (UpdateActivity); otherwise the download page as before.
-            val oneTap = r.apkUrl.isNotEmpty() && r.shaUrl.isNotEmpty()
-            val target = if (oneTap) Intent(ctx, UpdateActivity::class.java)
-                .putExtra(UpdateActivity.EXTRA_URL, r.apkUrl).putExtra(UpdateActivity.EXTRA_SHA_URL, r.shaUrl)
-                .putExtra(UpdateActivity.EXTRA_VERSION, r.version)
-            else Intent(Intent.ACTION_VIEW, Uri.parse(r.url))
+            // v1.17.2: the tap opens the release's APK in the browser, which downloads it; opening the file starts
+            // Android's installer. Noxa no longer downloads and installs an APK itself: the "install packages"
+            // permission that needed is what Google Play Protect called harmful (docs/PLAY-PROTECT.md).
+            // Android itself refuses an update that isn't signed with Noxa's key.
+            val direct = r.apkUrl.startsWith("https://github.com/popeye-mk/Noxa/releases/download/")
+            val target = Intent(Intent.ACTION_VIEW, Uri.parse(if (direct) r.apkUrl else r.url))
             val open = PendingIntent.getActivity(ctx, NOTIF_ID, target, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
             mgr.notify(NOTIF_ID, Notif.builder(ctx, CHANNEL_ID)
                 .setContentTitle("Noxa ${r.version} is available")
-                .setContentText(if (oneTap) "Tap to download and install." else "Tap to open the download page.")
+                .setContentText(if (direct) "Tap to download it, then open the file to install." else "Tap to open the download page.")
                 .setSmallIcon(android.R.drawable.stat_sys_download_done)
                 .setContentIntent(open)
                 .setAutoCancel(true)
