@@ -15,6 +15,12 @@
 - The phone maker's own scanner (Xiaomi) passes it.
 - Older versions installed without this warning (which was the last clean
   one is not recorded; see step 1).
+- 29 November, 1.17, same phone, nothing changed in between: the Play Protect
+  page showed **"Your device is at risk. 1 harmful app found: Noxa"** from
+  its own check an hour earlier. Tapping the scan button gave **"No harmful
+  apps found"**, with Noxa and Noxa TEST both in the list of scanned apps.
+  So the scan of the installed file finds nothing; the red state comes from
+  the other check (at install, and again by itself about every half day).
 
 ## What it is and is not
 
@@ -56,6 +62,44 @@ that installed cleanly, so alone they did not trigger it.
 - 24 Nov: "Catch apps that use their own DNS" switched off on the owner's
   phone as a test. The install warning still came for 1.17 (the code is in
   the app whether the switch is on or off, so this does not clear suspect 2).
+
+## Step 1 result (29 November)
+
+The test build was installed on the same phone, minutes after it was built
+from the 1.17 code: Play Protect said **"This app looks safe"**.
+
+That file has the same code and the same permissions as the 1.17 release,
+and was newer than any release. So:
+
+- The code and the permissions, as Play Protect reads them in the file, are
+  **not** the trigger. Suspects 1 to 4 and 7 to 8 don't trigger it on their
+  own.
+- "A file Google has never seen" is not the trigger either.
+- What differs between the two files: the package name (`com.guardian.app`
+  against `com.guardian.app.test`), the signing key, the app label, and that
+  the one-tap update only ever runs in a release-signed copy.
+
+Two explanations remain:
+
+- **A verdict that sticks to Noxa's identity.** At some point after 1.15.1,
+  Google's system marked the pair "package `com.guardian.app` + Noxa's
+  release key", and now every new file from that pair gets the warning,
+  whatever is in it.
+- **Something only the release copy does when it runs** (the one-tap update
+  downloading and installing an APK), seen by Google's automatic analysis.
+
+**Step 1b tells them apart, again without a new build:** tap an old release
+file that used to install cleanly, for example
+`https://github.com/popeye-mk/Noxa/releases/download/V1.15.1/noxa-V1.15.1.apk`.
+Android refuses to put an older version over a newer one, so nothing can be
+replaced; the question is only what Play Protect says about it now.
+
+- "Harmful app blocked" for the old file too → the verdict sticks to the
+  identity. The ways out: a new appeal with this evidence, or a new package
+  name (fresh install for every user; decide before F-Droid accepts the
+  app). F-Droid signs with its own key, so its copy has another identity.
+- "Looks safe" → the newer release files themselves are judged. Then the
+  one-tap update is the first thing to take out (see the table in step 2).
 
 ## The plan
 
