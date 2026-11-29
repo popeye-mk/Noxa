@@ -268,6 +268,11 @@ For later releases: asking for `REQUEST_INSTALL_PACKAGES` together with
 `QUERY_ALL_PACKAGES` is what Play Protect blocked. Don't bring the first one
 back.
 
+The test scaffolding is gone again: the "name test" option of the release
+workflow, the build switches `-PnoxaNameTestId` / `-PnoxaKeyTestId`, the
+`name-test` pre-release and the `pp-test` branch. All of it is in the history
+(commits of 29 November) if such a test is ever needed again.
+
 The temporary workflow `pp-bisect.yml` was removed after this round (it is in
 the history: commit "1.17.2: remove the 'install packages' permission").
 

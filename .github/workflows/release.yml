@@ -24,11 +24,6 @@ on:
         description: "Code to build: empty = the tag's own code, 'main', or another release tag. Use 'main' to replace a wrong APK on an existing release without deleting it."
         required: false
         default: ""
-      name_test:
-        description: "Play Protect name test ONLY: build main under the package name io.github.popeye_mk.noxa and put it on the 'name-test' pre-release. Never touches a real release. (tag and ref are ignored.)"
-        type: boolean
-        required: false
-        default: false
 
 permissions:
   contents: read
@@ -51,12 +46,9 @@ jobs:
           EVENT: ${{ github.event_name }}
           REF: ${{ inputs.ref }}
           TAG: ${{ inputs.tag }}
-          NAME_TEST: ${{ inputs.name_test }}
         run: |
           # A release published on GitHub builds its own tag, as before.
           if [ "$EVENT" != "workflow_dispatch" ]; then echo "ref=$GITHUB_REF" >> "$GITHUB_OUTPUT"; exit 0; fi
-          # The Play Protect name test always builds main.
-          if [ "$NAME_TEST" = "true" ]; then echo "ref=refs/heads/main" >> "$GITHUB_OUTPUT"; exit 0; fi
           tagre='^[vV]\.?[0-9]+(\.[0-9]+)*$'
           if ! [[ "$TAG" =~ $tagre ]]; then
             echo "::error::'$TAG' is not a release tag (like v1.17). Nothing was built."; exit 1
@@ -119,14 +111,7 @@ jobs:
           } > keystore.properties
 
       - name: Build signed release APK
-        env:
-          NAME_TEST: ${{ github.event_name == 'workflow_dispatch' && inputs.name_test }}
         run: |
-          # Play Protect name test (docs/PLAY-PROTECT.md, step 1c): the same app, same key, another package name.
-          if [ "$NAME_TEST" = "true" ]; then
-            .github/scripts/gradlew-retry.sh --no-daemon assembleRelease -PnoxaNameTestId=io.github.popeye_mk.noxa
-            exit $?
-          fi
           if [ -x .github/scripts/gradlew-retry.sh ]; then .github/scripts/gradlew-retry.sh --no-daemon assembleRelease
           else ./gradlew --no-daemon assembleRelease; fi
 
@@ -176,30 +161,7 @@ jobs:
         env:
           TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.event.release.tag_name }}
           GH_TOKEN: ${{ github.token }}
-          NAME_TEST: ${{ github.event_name == 'workflow_dispatch' && inputs.name_test }}
         run: |
-          APK=app/build/outputs/apk/release/app-release.apk
-          BT="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
-          PKG="$("$BT/aapt2" dump packagename "$APK" 2>/dev/null | tr -d '\r\n ')"
-          echo "package name in the APK: '$PKG'"
-          if [ "$NAME_TEST" = "true" ]; then
-            # The name test goes to its own pre-release, never to a real one. A pre-release is never "latest",
-            # so no installed Noxa is offered it as an update.
-            if [ "$PKG" != "io.github.popeye_mk.noxa" ]; then
-              echo "::error::The name-test APK has the package name '$PKG', not the test one. Nothing was published."; exit 1
-            fi
-            cp "$APK" noxa-name-test.apk
-            sha256sum noxa-name-test.apk > noxa-name-test.apk.sha256
-            gh release view name-test >/dev/null 2>&1 || gh release create name-test --prerelease --latest=false --target main \
-              --title "Name test - not a release, do not install" \
-              --notes "A one-off build for the Play Protect test in docs/PLAY-PROTECT.md (step 1c): Noxa under the package name io.github.popeye_mk.noxa, signed with the release key. It is not an update and gets no updates. The real app is under Releases > Latest."
-            gh release upload name-test noxa-name-test.apk noxa-name-test.apk.sha256 --clobber
-            exit 0
-          fi
-          # A real release never carries the test name.
-          if [ -n "$PKG" ] && [ "$PKG" != "com.guardian.app" ]; then
-            echo "::error::This APK has the package name '$PKG', not com.guardian.app. Nothing was published."; exit 1
-          fi
           cp app/build/outputs/apk/release/app-release.apk "noxa-${TAG}.apk"
           sha256sum "noxa-${TAG}.apk" > "noxa-${TAG}.apk.sha256"
           gh release upload "$TAG" "noxa-${TAG}.apk" "noxa-${TAG}.apk.sha256" --clobber

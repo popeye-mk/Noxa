@@ -14,26 +14,18 @@ val keystoreProps = Properties().apply {
     if (f.exists()) load(FileInputStream(f))
 }
 
-// Play Protect name test (docs/PLAY-PROTECT.md, step 1c): the same app under another package name, to learn
-// whether the "harmful app" warning sticks to the name com.guardian.app. Set ONLY by the release workflow's
-// "name test" run (-PnoxaNameTestId=...). Every normal build and every release keeps com.guardian.app.
-val nameTestId: String? = providers.gradleProperty("noxaNameTestId").orNull?.takeIf { it.isNotBlank() }
-// Step 1d, the key test: a RELEASE-type build (not a debug build) under a test package name, signed with the
-// public TEST key instead of the release key. Built by build.yml next to "Noxa TEST"; never a release.
-val keyTestId: String? = providers.gradleProperty("noxaKeyTestId").orNull?.takeIf { it.isNotBlank() }
-
 android {
     namespace = "com.guardian.app"
     compileSdk = 36        // build against the current platform
 
     defaultConfig {
-        applicationId = nameTestId ?: keyTestId ?: "com.guardian.app"
+        applicationId = "com.guardian.app"
         minSdk = 24            // Android 7.0 — covers ~99% of devices
         // Android 16 rules (v1.15): edge-to-edge (EdgeToEdge.kt), predictive back (no screen
         // overrides back), same-app intents unaffected by the stricter intent matching.
         targetSdk = 36
         versionCode = 39
-        versionName = "1.17.2" + (if (nameTestId != null) "-nametest" else if (keyTestId != null) "-keytest" else "")
+        versionName = "1.17.2"
     }
 
     signingConfigs {
@@ -70,9 +62,7 @@ android {
             // No minification: keeps the build reproducible/auditable — anyone
             // can diff the APK against the source. Size cost is acceptable.
             isMinifyEnabled = false
-            if (keyTestId != null) {
-                signingConfig = signingConfigs.getByName("debug")      // the public TEST key (key test only)
-            } else if (keystoreProps.isNotEmpty()) {
+            if (keystoreProps.isNotEmpty()) {
                 signingConfig = signingConfigs.getByName("release")
             }
         }
