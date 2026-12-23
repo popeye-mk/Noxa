@@ -6,7 +6,7 @@ Noxa is a free, open, dead-simple Android app that blocks ads, trackers, and mal
 
 > Built for the people, and given back to them.
 
-**Current version: 1.17.2** · Android 7.0 – 17 (phones, tablets, Android TV) · blocklist rebuilt every week · see [everything Noxa does](docs/NOXA-OVERVIEW.md)
+**Current version: 1.18** · Android 7.0 – 17 (phones, tablets, Android TV) · blocklist rebuilt every week · see [everything Noxa does](docs/NOXA-OVERVIEW.md)
 
 ---
 
@@ -40,7 +40,7 @@ Something not working? See [Troubleshooting](#troubleshooting) or the
 - **Watch it live** — see every app's lookups as they happen; tap one to allow or block that site on the spot. Kept in memory only, never saved.
 - **Your own lists** — *Allowed sites* (never block) and *My blocked sites* (always block), editable any time.
 - **Dangerous-site alert** — ~520,000 known scam, phishing and malware domains are flagged separately: when a browser hits one, Noxa blocks it *and* says why ("don't enter passwords there"); a non-browser app doing it gets a stronger warning.
-- **Fake-site warning** — catches look-alikes of banks, PayPal, Netflix, Disney+, couriers and crypto wallets (`paypa1.com`, `netflix-billing.xyz`), checked against the top 100,000 websites for false alarms.
+- **Fake-site warning** — catches look-alikes of banks, PayPal, Netflix, Disney+, couriers and crypto wallets (`paypa1.com`, `netflix-billing.xyz`), checked against the top 100,000 websites for false alarms. Since 1.18 also the names Belgian scams use: itsme, bpost, Card Stop, Bancontact, the Belgian banks, Proximus, Telenet, the tax office, energy suppliers (`itsme-verificatie.com`, `bpost-colis.com`, `kbc.be.touch-id.top`), with Dutch and French scam words.
 - **Crypto-scam protection** — MetaMask's own phishing list (~118,000 fake wallets, fake NFT/DeFi sites and "connect your wallet" traps) is part of the weekly list.
 - **Check a link** — share or select any link → "Check link with Noxa", or copy it and tap the **Check link** tile: fake brand site, scam or spyware site, disguised link (`paypal.com@evil.xyz`), shortened link, risky ending. Offline; the link never leaves the phone.
 - **Router attack shield** — websites can't point ordinary-looking names at your router, camera or printer (DNS rebinding). Home addresses that real services use (Plex, `.local`) are not blocked by it. Names that only your own router knows (`fritz.box`, `nas.lan`) don't open while Noxa is on: use the device's number address, or switch Noxa off for a moment.

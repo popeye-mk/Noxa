@@ -41,6 +41,24 @@ object FakeSites {
         Brand("triodos", "Triodos"), Brand("postnl", "PostNL"),
         Brand("belastingdienst", "Belastingdienst"), Brand("digid", "DigiD"),
         Brand("marktplaats", "Marktplaats"), Brand("ziggo", "Ziggo"),
+        // Belgium (v1.18): the names Belgian scam SMS, mails and calls lean on. Left out on purpose, because too
+        // many real sites look like them: ING, CM, bol, DPD, Orange, Fortis, Helan, Zoomit, mypension.
+        Brand("itsme", "itsme"), Brand("bpost", "bpost"), Brand("cardstop", "Card Stop"),
+        Brand("bancontact", "Bancontact"), Brand("payconiq", "Payconiq"),
+        Brand("belfius", "Belfius"), Brand("kbc", "KBC"), Brand("bnpparibasfortis", "BNP Paribas Fortis"),
+        Brand("bnpparibas", "BNP Paribas"), Brand("hellobank", "Hello bank!"),
+        Brand("argenta", "Argenta", generic = true), Brand("beobank", "Beobank"), Brand("crelan", "Crelan"),
+        Brand("keytradebank", "Keytrade Bank"),
+        Brand("proximus", "Proximus"), Brand("telenet", "Telenet", generic = true),
+        Brand("mobilevikings", "Mobile Vikings"),
+        Brand("myminfin", "MyMinfin (tax office)"), Brand("fgov", "Belgian government"),
+        Brand("doccle", "Doccle"), Brand("safeonweb", "Safeonweb"),
+        Brand("engie", "Engie"), Brand("luminus", "Luminus"), Brand("fluvius", "Fluvius"),
+        Brand("totalenergies", "TotalEnergies"), Brand("eneco", "Eneco"),
+        Brand("partenamut", "Partenamut"), Brand("solidaris", "Solidaris", generic = true),
+        Brand("coolblue", "Coolblue"), Brand("2dehands", "2dehands"), Brand("2ememain", "2ememain"),
+        Brand("delhaize", "Delhaize"), Brand("colruyt", "Colruyt"), Brand("mondialrelay", "Mondial Relay"),
+        Brand("delijn", "De Lijn"), Brand("nmbs", "NMBS"), Brand("sncb", "SNCB"),
         // North Macedonia
         Brand("halkbank", "Halkbank"), Brand("stopanska", "Stopanska banka"),
         Brand("komercijalna", "Komercijalna banka"), Brand("telekom", "Telekom", generic = true),
@@ -66,13 +84,18 @@ object FakeSites {
         Brand("xiaomi", "Xiaomi"),
     )
 
-    /** Words scammers glue to a brand name (English, Dutch, Macedonian). */
+    /** Words scammers glue to a brand name (English, Dutch, French, Macedonian). */
     private val SCAM_WORDS = setOf(
         "login", "signin", "logon", "verify", "verification", "secure", "security",
         "account", "accounts", "update", "billing", "support", "unlock", "confirm",
         "wallet", "refund", "payment", "auth", "recovery", "suspended", "alert", "helpdesk",
         "inloggen", "verificatie", "beveiliging", "betaling", "bevestigen", "controle",
-        "klantenservice", "terugbetaling",
+        "klantenservice", "terugbetaling", "aanmelden", "bevestiging", "factuur", "pakket", "levering",
+        // French (v1.18, Belgium)
+        "connexion", "securite", "compte", "paiement", "remboursement", "confirmation", "identification",
+        "authentification", "facture", "colis", "livraison",
+        // parcels (v1.18): "bpost-tracking", "postnl-delivery"
+        "tracking", "delivery", "parcel",
         "najava", "potvrda", "plakjanje", "smetka",
     )
 
@@ -109,6 +132,9 @@ object FakeSites {
      *  Exact site only — "disney-plus.xyz" is still caught. */
     private val REAL_SITES = setOf(
         "disney-plus.net",   // Disney+'s real image/config servers (false alarm on Disney+ start)
+        // v1.18: names written as two words, whose hyphenated address may well be the brand's own
+        "card-stop.be", "de-lijn.be", "mobile-vikings.be", "hello-bank.be", "bnp-paribas-fortis.be",
+        "bnp-paribas.com", "mondial-relay.be", "mondial-relay.fr",
     )
 
     /** Real names that happen to look like a brand (i reads as l). */
@@ -117,6 +143,8 @@ object FakeSites {
         "gmall", "lcloud",
         "wal-mart",  // Walmart's own old domain (found scanning the top 100k sites)
         "1cloud",    // 1cloud.ru, a real hosting company — not iCloud
+        "engle",     // a family name and real companies - reads like Engie (i for l)
+        "tele-net",  // real telecom companies in several countries - not Telenet
     )
 
     // Letters from other alphabets that look like Latin ones.
@@ -181,6 +209,8 @@ object FakeSites {
         // B: "paypal.com.<something else>" — the real address used as decoration.
         for (i in 0..ri - 2) {
             val b = brandOf(unicode(labels[i])) ?: continue
+            // Only a whole ending counts. "brand.com-something" was tried for v1.18 and dropped: real servers
+            // of Adobe, FedEx and Microsoft are named like that (adobe.com-v2.edgesuite.net...).
             if (labels[i + 1] in TLD_LIKE) return b
         }
 

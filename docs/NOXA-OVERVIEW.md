@@ -1,6 +1,6 @@
 # Noxa: everything it is today
 
-*Version 1.17.2 (versionCode 39) · blocklist built 29 November 2026*
+*Version 1.18 (versionCode 40) · blocklist built 29 November 2026*
 
 Noxa is a free, open-source (AGPL-3.0) privacy and security blocker for
 Android phones, tablets and Android TV (Android 7.0 to 17). It runs
@@ -89,6 +89,10 @@ again itself and keeps the old one if anything looks wrong.
 - **Fake-site warning**: catches look-alikes of banks, PayPal, Netflix,
   Disney+, couriers and more (e.g. `paypa1.com`, `netflix-billing.xyz`).
   It was checked against the top 100,000 websites with no false alarms.
+  Since 1.18 it also knows the names Belgian scams use (itsme, bpost, Card
+  Stop, Bancontact, the banks, Proximus, Telenet, the tax office, energy
+  suppliers) and Dutch and French scam words; that set was run over a million
+  real site names without a new false alarm.
 - **Stalkerware alert**: an app contacting a known spyware server raises a
   strong warning.
 - **Strict scam protection** (optional): blocks whole risky web endings.

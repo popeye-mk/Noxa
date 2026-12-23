@@ -1,0 +1,5 @@
+1.18 — fake-site warning for Belgium
+
+• Noxa now recognises fake sites that pretend to be itsme, bpost, Card Stop, Bancontact, Payconiq, Belfius, KBC, BNP Paribas Fortis, Argenta, Proximus, Telenet, the tax office (MyMinfin), Engie, Luminus, Fluvius and more.
+• It knows the Dutch and French words scammers add: verificatie, terugbetaling, remboursement, colis, facture…
+• Checked against a million real sites: no new false alarms.
